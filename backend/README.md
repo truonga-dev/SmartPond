@@ -1,4 +1,4 @@
-# Seafood Smart Backend
+# SmartPond Backend
 
 API Node.js + TypeScript cho Firebase Realtime Database. Mã ESP32 và dữ liệu `/ponds/{pondId}` giữ nguyên hợp đồng hiện tại.
 

@@ -16,7 +16,7 @@ const thresholds = {
 };
 export const openapi = {
   openapi: '3.0.3',
-  info: { title: 'Seafood Smart API', version: '0.1.0', description: 'Firebase ID token and per-pond owner/viewer authorization are required. Timestamps are epoch milliseconds. Aggregates use UTC.' },
+  info: { title: 'SmartPond API', version: '0.1.0', description: 'Firebase ID token and per-pond owner/viewer authorization are required. Timestamps are epoch milliseconds. Aggregates use UTC.' },
   components: { securitySchemes: { firebaseIdToken: { type: 'http', scheme: 'bearer', bearerFormat: 'Firebase ID token' } } },
   paths: {
     '/health': { get: { summary: 'Process health', responses: response } },

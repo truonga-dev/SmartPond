@@ -1,4 +1,4 @@
-# Tài liệu phát triển Seafood Smart
+# Tài liệu phát triển SmartPond
 
 Tài liệu này mô tả kế hoạch xây dựng Lab 2 và Lab 3 cho hệ thống giám sát ao nuôi. Backend MVP và worker thông báo đã được khởi tạo trong `backend/`; ứng dụng Expo chưa được tạo. Xem `backend/README.md` để biết cách chạy và các giới hạn kiểm thử.
 

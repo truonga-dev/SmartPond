@@ -1,4 +1,4 @@
-# Seafood Smart Mobile
+# SmartPond Mobile
 
 Ứng dụng Expo SDK 58 đăng nhập Firebase email/mật khẩu và gọi backend bằng Firebase ID token. Các thông số mới nhất được tải mỗi 5 giây; lịch sử, cảnh báo, ngưỡng và lệnh dùng API. Lệnh chỉ được xác nhận đã lưu, không khẳng định ESP32 đã thực thi. Tài khoản viewer chỉ xem. Mã đăng ký thông báo đẩy đã được bổ sung nhưng cần thiết lập EAS/FCM và kiểm thử trên điện thoại trước khi xác nhận hoạt động.
 

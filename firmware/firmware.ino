@@ -1,6 +1,6 @@
 /*
  * =====================================================================
- *  SMART AQUACULTURE FARM  -  ESP32 + Wokwi + Firebase Realtime Database
+ *  SMARTPOND  -  ESP32 + Wokwi + Firebase Realtime Database
  * ---------------------------------------------------------------------
  *  Cam bien : DS18B20 (nhiet do), pH, DO, do duc (bien tro mo phong),
  *             HC-SR04 (muc nuoc)
@@ -641,7 +641,7 @@ void maintainWifi(unsigned long now) {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("\n=== SMART AQUACULTURE FARM ===");
+  Serial.println("\n=== SMARTPOND ===");
 
   pinMode(PIN_RELAY_PUMP, OUTPUT);
   pinMode(PIN_RELAY_AER, OUTPUT);
@@ -659,7 +659,7 @@ void setup() {
   Wire.begin(PIN_SDA, PIN_SCL);
   lcd.init();
   lcd.backlight();
-  lcdLine(0, "Smart Aquaculture");
+  lcdLine(0, "SmartPond");
   lcdLine(1, "Khoi dong...");
 
   ds18.begin();

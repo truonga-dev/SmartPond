@@ -21,7 +21,7 @@ app.use(cors({ origin(origin, callback) { callback(null, !origin || origins.has(
 app.use(express.json({ limit: '16kb' }));
 app.get('/', (_req, res) => {
   res.json({
-    service: 'Seafood Smart API',
+    service: 'SmartPond API',
     status: 'running',
     health: '/health',
     documentation: '/api/docs',

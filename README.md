@@ -1,4 +1,4 @@
-# Seafood Smart — Hệ thống giám sát trang tại thủy sản thông minh
+# SmartPond — Hệ thống giám sát trang trại thủy sản thông minh
 
 Hệ thống IoT + Backend API + Ứng dụng di động giúp giám sát thông số môi trường ao nuôi theo thời gian thực (**Nhiệt độ, pH, Oxy hòa tan DO, Độ đục, Mực nước**), điều khiển thiết bị từ xa (**Bơm, Oxy, Cho ăn**), thiết lập ngưỡng cảnh báo động và gửi **thông báo đẩy (Push Notifications)** về thiết bị Android.
 
@@ -169,7 +169,7 @@ npx expo start --dev-client --android
 
 ## 5. Cách kiểm thử thông báo đẩy (Push Notifications)
 
-1. Mở app **Seafood Smart** (`com.seafoodsmart.app`) trên máy ảo Android và đăng nhập bằng tài khoản Firebase đã được cấp quyền trong `pondMembers` (`owner` hoặc `viewer`).
+1. Mở app **SmartPond** (`com.seafoodsmart.app`) trên máy ảo Android và đăng nhập bằng tài khoản Firebase đã được cấp quyền trong `pondMembers` (`owner` hoặc `viewer`).
 2. Vào tab **Cài đặt → Thông báo đẩy → Bật thông báo** và bấm **Allow (Cho phép)** quyền thông báo.
 3. Chỉnh cảm biến trên **Wokwi** vượt ngưỡng (ví dụ kéo nhiệt độ `DS18B20` lên `> 32°C` hoặc giảm biến trở `DO`), hoặc chạy lệnh bắn cảnh báo mẫu từ `backend`:
    ```bat

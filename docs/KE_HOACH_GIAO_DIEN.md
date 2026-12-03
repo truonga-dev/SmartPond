@@ -1,4 +1,4 @@
-# Kế hoạch xây dựng và kiểm thử ứng dụng Seafood Smart
+# Kế hoạch xây dựng và kiểm thử ứng dụng SmartPond
 
 ## Mục tiêu và phạm vi
 
