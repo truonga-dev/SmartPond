@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { controlSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from '../dist/validation.js';
+import { auditLimitSchema, controlSchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from '../dist/validation.js';
 
 const defaults = {
   tempMin: 25, tempMax: 32, phMin: 6.5, phMax: 8.5,
@@ -33,4 +33,22 @@ test('time ranges require integer timestamps in order and within 31 days', () =>
 test('push token validation accepts Expo tokens and rejects other strings', () => {
   assert.equal(tokenSchema.safeParse({ token: 'ExpoPushToken[abc_123-xyz]' }).success, true);
   assert.equal(tokenSchema.safeParse({ token: 'invalid' }).success, false);
+});
+
+test('schedule validation enforces HH:mm format, uniqueness, and max 8 slots', () => {
+  assert.equal(scheduleSchema.safeParse({ enabled: true, times: ['07:00', '11:30', '17:00'] }).success, true);
+  assert.equal(scheduleSchema.safeParse({ enabled: false, times: [] }).success, true);
+  assert.equal(scheduleSchema.safeParse({ enabled: true, times: ['25:00'] }).success, false);
+  assert.equal(scheduleSchema.safeParse({ enabled: true, times: ['07:00', '07:00'] }).success, false);
+  assert.equal(scheduleSchema.safeParse({ enabled: true, times: ['01:00', '02:00', '03:00', '04:00', '05:00', '06:00', '07:00', '08:00', '09:00'] }).success, false);
+});
+
+test('pond info patch and audit limit validation reject empty or out-of-range inputs', () => {
+  assert.equal(pondInfoPatchSchema.safeParse({ name: 'Ao nuoi so 1' }).success, true);
+  assert.equal(pondInfoPatchSchema.safeParse({}).success, false);
+  assert.equal(pondInfoPatchSchema.safeParse({ name: '   ' }).success, false);
+  assert.equal(auditLimitSchema.parse(undefined), 30);
+  assert.equal(auditLimitSchema.parse('50'), 50);
+  assert.equal(auditLimitSchema.safeParse('0').success, false);
+  assert.equal(auditLimitSchema.safeParse('101').success, false);
 });

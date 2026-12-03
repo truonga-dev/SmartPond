@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { ZodError, z } from 'zod';
 import swaggerUi from 'swagger-ui-express';
 import { auth, database } from './firebase.js';
-import { controlSchema, keySchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from './validation.js';
+import { auditLimitSchema, controlSchema, keySchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from './validation.js';
 import { openapi } from './openapi.js';
 import { registerPushToken } from './push-token.js';
 
@@ -36,7 +36,9 @@ api.use(route(async (req, res, next) => {
   const match = /^Bearer (\S+)$/.exec(req.header('authorization') || '');
   if (!match) throw new HttpError(401, 'Missing Firebase ID token');
   try {
-    res.locals.uid = (await auth.verifyIdToken(match[1], true)).uid;
+    const decoded = await auth.verifyIdToken(match[1], true);
+    res.locals.uid = decoded.uid;
+    res.locals.email = decoded.email || null;
   } catch (error) {
     const code = (error as { code?: string }).code;
     if (code && ['auth/argument-error', 'auth/invalid-id-token', 'auth/id-token-expired', 'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found'].includes(code)) {
@@ -81,6 +83,24 @@ function pondRef(res: Response) { return database.ref('ponds').child(res.locals.
 function requireOwner(res: Response) {
   if (res.locals.role !== 'owner') throw new HttpError(403, 'Owner role required');
 }
+async function appendAuditLog(res: Response, action: string, detail: string) {
+  await pondRef(res).child('auditLogs').push({
+    ts: Date.now(),
+    uid: res.locals.uid,
+    email: res.locals.email ?? null,
+    role: res.locals.role,
+    action,
+    detail,
+  });
+}
+function summarizeControl(patch: { mode?: string; pump?: boolean; aerator?: boolean; feedNow?: true }): string {
+  const parts: string[] = [];
+  if (patch.mode) parts.push(patch.mode === 'manual' ? 'Chuyển chế độ Thủ công' : 'Chuyển chế độ Tự động');
+  if (patch.pump !== undefined) parts.push(patch.pump ? 'Bật máy bơm nước' : 'Tắt máy bơm nước');
+  if (patch.aerator !== undefined) parts.push(patch.aerator ? 'Bật quạt sục oxy' : 'Tắt quạt sục oxy');
+  if (patch.feedNow) parts.push('Gửi lệnh cho ăn');
+  return parts.join(' · ') || 'Cập nhật điều khiển';
+}
 
 api.get('/ponds/:pondId/latest', route(async (_req, res) => {
   const result = await pondRef(res).child('latest').get();
@@ -89,6 +109,15 @@ api.get('/ponds/:pondId/latest', route(async (_req, res) => {
 api.get('/ponds/:pondId/info', route(async (_req, res) => {
   const result = await pondRef(res).child('info').get();
   res.json({ info: result.val() });
+}));
+api.patch('/ponds/:pondId/info', route(async (req, res) => {
+  requireOwner(res);
+  const patch = pondInfoPatchSchema.parse(req.body);
+  const ref = pondRef(res).child('info');
+  await ref.update(patch);
+  const updated = (await ref.get()).val();
+  await appendAuditLog(res, 'info', `Cập nhật thông tin ao (${Object.keys(patch).join(', ')})`);
+  res.json({ info: updated });
 }));
 api.get('/ponds/:pondId/thresholds', route(async (_req, res) => {
   const result = await pondRef(res).child('thresholds').get();
@@ -111,6 +140,7 @@ api.patch('/ponds/:pondId/thresholds', route(async (req, res) => {
     return candidate;
   });
   if (!result.committed || invalid || !result.snapshot.exists()) throw new HttpError(422, 'Stored thresholds missing or resulting thresholds invalid');
+  await appendAuditLog(res, 'thresholds', 'Cập nhật ngưỡng cảnh báo');
   res.json({ thresholds: result.snapshot.val() });
 }));
 
@@ -133,7 +163,96 @@ api.patch('/ponds/:pondId/control', route(async (req, res) => {
     return { ...current, ...patch };
   });
   if (!result.committed || !result.snapshot.exists()) throw new HttpError(409, conflict || 'Control has not been initialized by the device');
+  await appendAuditLog(res, 'control', summarizeControl(patch));
   res.json({ control: result.snapshot.val(), message: 'Command stored; device execution is not yet confirmed' });
+}));
+
+api.get('/ponds/:pondId/audit-logs', route(async (req, res) => {
+  const limit = auditLimitSchema.parse(req.query.limit);
+  // Use orderByKey() so Firebase RTDB does not require a custom ".indexOn": ["ts"] rule;
+  // Firebase push keys are strictly ordered chronologically.
+  const snapshot = await pondRef(res).child('auditLogs').orderByKey().limitToLast(limit).get();
+  const logs: Entry[] = [];
+  snapshot.forEach(child => {
+    const value: unknown = child.val();
+    if (child.key && value && typeof value === 'object' && typeof (value as { ts?: unknown }).ts === 'number') {
+      logs.push({ ...(value as Record<string, unknown>), id: child.key, ts: (value as { ts: number }).ts });
+    }
+  });
+  logs.sort((a, b) => b.ts - a.ts || b.id.localeCompare(a.id));
+  res.json({ logs });
+}));
+
+const DEFAULT_SCHEDULE = { enabled: false, times: ['07:00', '11:30', '17:00'] };
+api.get('/ponds/:pondId/schedule', route(async (_req, res) => {
+  const val = (await pondRef(res).child('schedule').get()).val();
+  if (val && typeof val === 'object' && typeof val.enabled === 'boolean' && Array.isArray(val.times)) {
+    res.json({ schedule: val });
+    return;
+  }
+  res.json({ schedule: DEFAULT_SCHEDULE });
+}));
+api.patch('/ponds/:pondId/schedule', route(async (req, res) => {
+  requireOwner(res);
+  const parsed = scheduleSchema.parse(req.body);
+  const schedule = { enabled: parsed.enabled, times: [...parsed.times].sort(), updatedAt: Date.now() };
+  await pondRef(res).child('schedule').set(schedule);
+  await appendAuditLog(res, 'schedule', schedule.enabled ? `Bật lịch cho ăn (${schedule.times.join(', ') || 'trống'})` : 'Tắt lịch cho ăn tự động');
+  res.json({ schedule });
+}));
+
+api.get('/ponds/:pondId/members', route(async (_req, res) => {
+  const snap = await database.ref('pondMembers').child(res.locals.pondId).get();
+  const raw: Array<{ uid: string; role: 'owner' | 'viewer' }> = [];
+  snap.forEach(child => {
+    const role: unknown = child.child('role').val();
+    if (child.key && (role === 'owner' || role === 'viewer')) raw.push({ uid: child.key, role });
+  });
+  const emailMap = new Map<string, string | null>();
+  if (raw.length) {
+    try {
+      const result = await auth.getUsers(raw.map(m => ({ uid: m.uid })));
+      for (const user of result.users) emailMap.set(user.uid, user.email || null);
+    } catch { /* fallback to null emails if auth lookup is unavailable */ }
+  }
+  const members = raw
+    .map(m => ({ uid: m.uid, email: emailMap.get(m.uid) ?? null, role: m.role }))
+    .sort((a, b) => (a.role === b.role ? a.uid.localeCompare(b.uid) : a.role === 'owner' ? -1 : 1));
+  res.json({ members });
+}));
+
+api.post('/ponds/:pondId/push-test', route(async (_req, res) => {
+  const snap = await database.ref('pushTokens').child(res.locals.uid).get();
+  const tokens: string[] = [];
+  snap.forEach(child => {
+    const tok: unknown = child.child('expoPushToken').val();
+    if (typeof tok === 'string' && tok.length) tokens.push(tok);
+  });
+  if (!tokens.length) throw new HttpError(400, 'Chưa có thiết bị nào đăng ký thông báo đẩy cho tài khoản này');
+  let accepted = 0;
+  const errors: string[] = [];
+  for (const token of tokens) {
+    const response = await fetch('https://exp.host/--/api/v2/push/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        to: token,
+        title: 'SmartPond · Thử thông báo',
+        body: `Kết nối thông báo đẩy cho ${res.locals.pondId} đang hoạt động bình thường.`,
+        sound: 'default',
+        priority: 'high',
+        channelId: 'alerts',
+        data: { pondId: res.locals.pondId, test: true },
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) { errors.push(`Expo HTTP ${response.status}`); continue; }
+    const jsonBody: any = await response.json();
+    const ticket = Array.isArray(jsonBody.data) ? jsonBody.data[0] : jsonBody.data;
+    if (ticket?.status === 'ok') accepted++;
+    else errors.push(ticket?.details?.error || ticket?.message || 'Expo rejected push test');
+  }
+  res.json({ sent: tokens.length, accepted, errors });
 }));
 
 type Entry = { id: string; ts: number; [key: string]: unknown };
@@ -192,6 +311,21 @@ api.get('/ponds/:pondId/alerts', route(async (req, res) => {
   const type = z.string().max(100).optional().parse(req.query.type);
   const entries = await readRange(res, 'alerts', from, to);
   res.json({ alerts: entries.filter(item => !type || (Array.isArray(item.types) && item.types.includes(type))).reverse() });
+}));
+
+api.delete('/ponds/:pondId/alerts/:alertId', route(async (req, res) => {
+  requireOwner(res);
+  const alertId = keySchema.parse(req.params.alertId);
+  await pondRef(res).child('alerts').child(alertId).remove();
+  await appendAuditLog(res, 'alerts', 'Xóa 1 cảnh báo cũ');
+  res.status(204).end();
+}));
+
+api.delete('/ponds/:pondId/alerts', route(async (_req, res) => {
+  requireOwner(res);
+  await pondRef(res).child('alerts').remove();
+  await appendAuditLog(res, 'alerts', 'Xóa toàn bộ cảnh báo cũ');
+  res.status(204).end();
 }));
 
 api.post('/push-tokens', route(async (req, res) => {

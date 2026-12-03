@@ -19,7 +19,15 @@ export async function enableNotifications(user: User): Promise<void> {
   const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
   if (!projectId) throw new Error('Chưa cấu hình EAS project ID; xem hướng dẫn trong mobile/README.md.');
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('alerts', { name: 'Cảnh báo ao nuôi', importance: Notifications.AndroidImportance.HIGH });
+    await Notifications.setNotificationChannelAsync('alerts', {
+      name: 'Cảnh báo ao nuôi',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      enableVibrate: true,
+      enableLights: true,
+      lightColor: '#DC2626',
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    });
   }
   const permission = await Notifications.getPermissionsAsync();
   const status = permission.granted ? permission : await Notifications.requestPermissionsAsync();
@@ -55,4 +63,26 @@ export async function removeNotificationRegistration(user: User): Promise<void> 
   if (!previous || previous.uid !== user.uid) return;
   for (const id of previous.tokenIds) await api(user, `/push-tokens/${id}`, { method: 'DELETE' });
   await AsyncStorage.removeItem(KEY);
+}
+
+let handledColdStartId: string | null = null;
+
+export function subscribeNotificationTap(onTap: () => void): () => void {
+  // Handle cold-start launch when the user taps a notification after killing the app.
+  void Notifications.getLastNotificationResponseAsync()
+    .then(response => {
+      const id = response?.notification.request.identifier;
+      if (id && id !== handledColdStartId) {
+        handledColdStartId = id;
+        onTap();
+      }
+    })
+    .catch(() => {});
+
+  const sub = Notifications.addNotificationResponseReceivedListener(response => {
+    const id = response.notification.request.identifier;
+    if (id) handledColdStartId = id;
+    onTap();
+  });
+  return () => sub.remove();
 }

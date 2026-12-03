@@ -8,7 +8,7 @@ type Ticket = { status: 'ok' | 'error'; id?: string; message?: string; details?:
 type Receipt = { status: 'ok' | 'error'; message?: string; details?: { error?: string } };
 const SEND_URL = 'https://exp.host/--/api/v2/push/send';
 const RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
-const INTERVAL_MS = 5000;
+const INTERVAL_MS = 2500;
 const RECEIPT_DELAY_MS = 15 * 60 * 1000;
 const ponds = [...new Set((process.env.PUSH_PONDS || '').split(',').map(id => id.trim()).filter(Boolean))];
 if (!ponds.length) throw new Error('Set PUSH_PONDS to one or more pond IDs');
@@ -65,11 +65,18 @@ async function deliver(pondId: string, alertId: string, alert: Record<string, un
       if (typeof alert.ts === 'number' && !wasRegisteredWhenAlertOccurred(entry.registeredAt, alert.ts)) continue;
       const deliveryRef = database.ref('notificationDeliveries').child(pondId).child(alertId).child(uid).child(entry.id);
       if ((await deliveryRef.get()).exists()) continue;
+      const alertBody =
+        typeof alert.message === 'string' && alert.message.trim()
+          ? alert.message.trim()
+          : Array.isArray(alert.types) && alert.types.length
+          ? alert.types.map(String).join(', ')
+          : 'Ao nuôi có cảnh báo mới';
       const response = await post(SEND_URL, {
         to: entry.token,
-        title: 'Cảnh báo ao nuôi',
-        body: typeof alert.message === 'string' ? alert.message : 'Ao nuôi có cảnh báo mới',
+        title: 'SmartPond · Cảnh báo ao nuôi',
+        body: alertBody,
         sound: 'default',
+        priority: 'high',
         channelId: 'alerts',
         data: { pondId, alertId },
       });

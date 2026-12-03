@@ -2,8 +2,12 @@ import type { User } from 'firebase/auth';
 
 export type Pond = { pondId: string; role: 'owner' | 'viewer'; info: { name?: string; location?: string; firmware?: string } | null };
 export type Latest = { temp?: number; ph?: number; do?: number; turbidity?: number; waterLevel?: number; mode?: string; pump?: boolean; aerator?: boolean; ts?: number; status?: string; alerts?: string[]; feedCount?: number; rssi?: number; uptime?: number };
-export type Entry = { id: string; ts: number; message?: string; [key: string]: unknown };
+export type Entry = { id?: string; ts: number; message?: string; types?: string[]; averages?: Record<string, number | null>; [key: string]: unknown };
 export type Thresholds = { tempMin: number; tempMax: number; phMin: number; phMax: number; doOn: number; doOff: number; turbMax: number; levelLow: number; levelHigh: number };
+export type AuditLog = { id: string; ts: number; uid?: string; email?: string | null; role?: string; action?: string; detail?: string };
+export type FeedingSchedule = { enabled: boolean; times: string[]; updatedAt?: number };
+export type PondMember = { uid: string; email: string | null; role: 'owner' | 'viewer' };
+export type PushTestResult = { sent: number; accepted: number; errors: string[] };
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL || '').replace(/\/$/, '');
 export const hasApiConfig = !!baseUrl;

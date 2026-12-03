@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartPond Pro v2 — Flagship IoT Mobile UI Design</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas-bg: #050C10;
+      --canvas-panel: #0B1920;
+      --canvas-border: #17303B;
+
+      /* DARK MARINE PRO THEME (DEFAULT) */
+      --app-bg: #081318;
+      --app-bg-2: #0C1C24;
+      --surface: #10232C;
+      --surface-2: #152D38;
+      --border: rgba(148, 210, 204, 0.12);
+      --border-strong: rgba(148, 210, 204, 0.22);
+      --ink: #F0FAF8;
+      --muted: #84A6AA;
+      --accent: #00D2B4;
+      --accent-2: #0EA5E9;
+      --accent-soft: rgba(0, 210, 180, 0.14);
+      --accent-tint: rgba(0, 210, 180, 0.18);
+      --accent-border: rgba(0, 210, 180, 0.42);
+      --accent-glow: rgba(0, 210, 180, 0.28);
+
+      --safe: #10D48E;
+      --safe-bg: rgba(16, 212, 142, 0.14);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-border: rgba(245, 158, 11, 0.42);
+      --danger: #F87171;
+      --danger-solid: #EF4444;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-border: rgba(248, 113, 113, 0.45);
+      --dock-bg: rgba(13, 30, 38, 0.92);
+      --input-bg: #0A181F;
+      --hero-grad: linear-gradient(145deg, #0D2E38 0%, #0A2029 55%, #0C313A 100%);
+      --phone-bezel: #1B3038;
+      --chart-bg: #0A1820;
+      --grid-line: rgba(148, 210, 204, 0.1);
+    }
+
+    [data-theme="light"] {
+      --app-bg: #F3F8F6;
+      --app-bg-2: #E8F2EE;
+      --surface: #FFFFFF;
+      --surface-2: #F7FBF9;
+      --border: #E2ECE8;
+      --border-strong: #CBE0D9;
+      --ink: #133036;
+      --muted: #647F83;
+      --accent: #097C76;
+      --accent-2: #0E7490;
+      --accent-soft: #E3F5EE;
+      --accent-tint: #ECF8F3;
+      --accent-border: #9AD4C7;
+      --accent-glow: rgba(9, 124, 118, 0.2);
+
+      --safe: #0B8F63;
+      --safe-bg: #E2F7EF;
+      --warn: #C96A12;
+      --warn-bg: #FFF4E2;
+      --warn-border: #F2C78A;
+      --danger: #C8372D;
+      --danger-solid: #C8372D;
+      --danger-bg: #FDECEB;
+      --danger-border: #F1AAA5;
+      --dock-bg: rgba(255, 255, 255, 0.96);
+      --input-bg: #F3F8F6;
+      --hero-grad: linear-gradient(145deg, #0A2E36 0%, #0D4650 62%, #097C76 100%);
+      --phone-bezel: #1C2D33;
+      --chart-bg: #F8FBFA;
+      --grid-line: #E5EFEA;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 18% 0%, #0E2B35 0%, #061015 55%, #040A0D 100%);
+      color: #EAF6F3;
+      min-height: 100vh;
+      padding: 28px 24px 72px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Control Bar */
+    .topbar {
+      max-width: 1320px;
+      margin: 0 auto 24px;
+      background: rgba(11, 25, 32, 0.88);
+      border: 1px solid var(--canvas-border);
+      border-radius: 22px;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      backdrop-filter: blur(14px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .topbar-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: #fff;
+    }
+    .topbar-sub { font-size: 12.5px; color: #8EB8B4; margin-top: 3px; }
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .ctrl-group {
+      display: inline-flex;
+      background: #061116;
+      border: 1px solid var(--canvas-border);
+      border-radius: 13px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .ctrl-btn {
+      border: none;
+      background: transparent;
+      color: #8BB2AF;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s;
+    }
+    .ctrl-btn.active {
+      background: linear-gradient(135deg, #00BFA5, #008F82);
+      color: #031518;
+      box-shadow: 0 4px 14px rgba(0, 191, 165, 0.3);
+    }
+
+    /* Highlights Bar */
+    .highlights {
+      max-width: 1320px;
+      margin: 0 auto 30px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .hl-item {
+      background: rgba(16, 35, 44, 0.65);
+      border: 1px solid var(--canvas-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #B9DAD5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hl-dot {
+      width: 8px; height: 8px; border-radius: 99px;
+      background: #00D2B4; box-shadow: 0 0 10px #00D2B4; flex-shrink: 0;
+    }
+
+    /* Board Grid */
+    .board {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 390px);
+      justify-content: space-between;
+      row-gap: 46px;
+      column-gap: 24px;
+    }
+    @media (max-width: 1260px) { .board { grid-template-columns: repeat(2, 390px); justify-content: center; gap: 36px; } }
+    @media (max-width: 840px) { .board { grid-template-columns: 390px; } }
+
+    .board.proto-mode { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .proto-bar { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .board.proto-mode .proto-bar { display: flex; }
+    .proto-pill {
+      border: 1px solid var(--canvas-border); background: var(--canvas-panel); color: #A2C7C3;
+      padding: 8px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .proto-pill.active { background: #00BFA5; border-color: #00BFA5; color: #031518; }
+    .board.proto-mode .screen-col { display: none; }
+    .board.proto-mode .screen-col.proto-active { display: block; }
+
+    .screen-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding: 0 4px;
+    }
+    .screen-meta-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 800; color: #EDF9F6; }
+    .screen-meta-pill {
+      font-size: 10.5px; font-weight: 700; color: #00D2B4;
+      background: rgba(0, 210, 180, 0.12); border: 1px solid rgba(0, 210, 180, 0.3);
+      padding: 3px 9px; border-radius: 99px;
+    }
+
+    /* Phone Shell */
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: var(--app-bg);
+      border-radius: 42px;
+      border: 6px solid var(--phone-bezel);
+      box-shadow: 0 32px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      color: var(--ink);
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .status-bar {
+      height: 36px; padding: 11px 24px 4px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 700; flex-shrink: 0; position: relative; z-index: 5;
+    }
+    .status-bar.on-dark { color: #FFFFFF; }
+
+    .app-top {
+      padding: 6px 18px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .app-top-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink);
+    }
+
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 16px 94px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .body::-webkit-scrollbar { width: 3px; }
+    .body::-webkit-scrollbar-thumb { background: rgba(132, 166, 170, 0.3); border-radius: 99px; }
+
+    /* Bento Cards */
+    .bento {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+    .bento-hero {
+      background: var(--hero-grad);
+      border: 1px solid rgba(0, 210, 180, 0.22);
+      border-radius: 24px;
+      padding: 16px;
+      color: #FFFFFF;
+      position: relative;
+      overflow: hidden;
+    }
+    .bento-hero::before {
+      content: '';
+      position: absolute; top: -50px; right: -40px;
+      width: 170px; height: 170px; border-radius: 999px;
+      background: radial-gradient(circle, rgba(0, 210, 180, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 99px;
+      font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-safe { background: var(--safe-bg); color: var(--safe); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger); }
+    .pill-accent { background: var(--accent-soft); color: var(--accent); }
+    .pill-glass { background: rgba(255,255,255,0.12); color: #D9FAF3; border: 1px solid rgba(255,255,255,0.14); }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 99px; background: var(--safe);
+      box-shadow: 0 0 0 3px rgba(16, 212, 142, 0.25);
+    }
+
+    /* Overview Bento Grid */
+    .bento-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sensor-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 13px;
+      display: flex; flex-direction: column; gap: 6px;
+      position: relative;
+    }
+    .sensor-tile.danger {
+      border: 1.5px solid var(--danger-border);
+      background: linear-gradient(160deg, var(--danger-bg) 0%, var(--surface) 60%);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.12);
+    }
+    .sensor-tile.warn {
+      border: 1.5px solid var(--warn-border);
+      background: linear-gradient(160deg, var(--warn-bg) 0%, var(--surface) 60%);
+    }
+    .sensor-head { display: flex; align-items: center; justify-content: space-between; }
+    .sensor-ico {
+      width: 30px; height: 30px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sensor-lbl { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .sensor-val {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 25px; font-weight: 800; letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums; line-height: 1.1;
+    }
+    .sensor-unit { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+
+    /* Tank Water Level Widget */
+    .tank-widget {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 13px 15px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .tank-visual {
+      width: 56px; height: 64px; border-radius: 14px;
+      border: 2px solid var(--border-strong);
+      background: var(--input-bg);
+      position: relative; overflow: hidden; flex-shrink: 0;
+    }
+    .tank-water {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 75%;
+      background: linear-gradient(180deg, #0EA5E9 0%, #00BFA5 100%);
+      opacity: 0.88;
+    }
+    .tank-pct {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+
+    /* Floating Glass Bottom Dock */
+    .dock-wrap {
+      position: absolute; bottom: 14px; left: 14px; right: 14px; z-index: 10;
+    }
+    .dock {
+      background: var(--dock-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 7px 6px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .dock-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 6px 2px; border-radius: 17px;
+      color: var(--muted); font-size: 9.5px; font-weight: 600;
+      cursor: pointer; position: relative; transition: all 0.16s;
+    }
+    .dock-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .dock-badge {
+      position: absolute; top: 3px; right: 13px;
+      background: var(--danger-solid); color: #fff;
+      font-size: 8.5px; font-weight: 800;
+      min-width: 15px; height: 15px; border-radius: 99px;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px;
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+
+    /* Tactile Device Control Tiles (Apple Home Style) */
+    .ctl-tile {
+      border-radius: 22px; padding: 15px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .ctl-tile.on-oxy {
+      background: linear-gradient(155deg, var(--accent-tint) 0%, var(--surface) 82%);
+      border: 1.5px solid var(--accent-border);
+      box-shadow: 0 8px 20px rgba(9, 124, 118, 0.1);
+    }
+    .ctl-tile.on-pump {
+      background: linear-gradient(155deg, rgba(14, 165, 233, 0.12) 0%, var(--surface) 82%);
+      border: 1.5px solid rgba(14, 165, 233, 0.45);
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.1);
+    }
+    .ctl-tile-top { display: flex; justify-content: space-between; align-items: center; }
+    .ctl-power {
+      width: 34px; height: 34px; border-radius: 99px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--input-bg); color: var(--muted); border: 1px solid var(--border);
+    }
+    .ctl-tile.on-oxy .ctl-power { background: var(--accent); color: #04191C; border-color: transparent; }
+    .ctl-tile.on-pump .ctl-power { background: var(--accent-2); color: #fff; border-color: transparent; }
+
+    /* Segmented & Chips */
+    .seg {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+      background: var(--input-bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 4px; gap: 4px;
+    }
+    .seg-btn {
+      text-align: center; padding: 10px 8px; border-radius: 10px;
+      font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+    .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-size: 11.5px; font-weight: 700; padding: 9px 14px; border-radius: 99px; white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+
+    /* Buttons & Switches */
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 12px 14px;
+      font-family: inherit; font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+    }
+    .btn-accent {
+      background: linear-gradient(135deg, #0B8F86, #097C76);
+      color: #FFFFFF; box-shadow: 0 8px 18px var(--accent-glow);
+    }
+    .btn-outline {
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(0, 210, 180, 0.35);
+    }
+    .btn-ghost {
+      background: var(--input-bg); color: var(--ink); border: 1px solid var(--border);
+    }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 11px; border-radius: 10px; }
+
+    .switch {
+      width: 48px; height: 27px; border-radius: 99px; background: #2A434D;
+      padding: 3px; display: flex; align-items: center; cursor: pointer; transition: 0.2s; flex-shrink: 0;
+    }
+    [data-theme="light"] .switch { background: #C8DBD6; }
+    .switch.on { background: var(--accent); justify-content: flex-end; }
+    .switch-knob { width: 21px; height: 21px; border-radius: 99px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25); }
+
+    /* Inputs */
+    .input-wrap {
+      background: var(--input-bg); border: 1px solid var(--border); border-radius: 13px;
+      padding: 11px 13px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 500; color: var(--ink);
+    }
+    .pair-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .num-field {
+      background: var(--input-bg); border: 1px solid var(--border); border-radius: 11px;
+      padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .num-field span:first-child { font-size: 10px; font-weight: 600; color: var(--muted); }
+    .num-field span:last-child { font-size: 12.5px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    /* Alert & Log Rows */
+    .alert-item {
+      background: var(--surface); border-radius: 18px; padding: 13px;
+      display: flex; gap: 11px; border: 1px solid var(--border);
+    }
+    .alert-item.crit { border-color: var(--danger-border); }
+    .alert-item.warn { border-color: var(--warn-border); }
+    .alert-stripe { width: 4px; border-radius: 99px; flex-shrink: 0; }
+    .log-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 11.5px;
+    }
+    .log-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* Prominent Push Card in Settings */
+    .push-hero-card {
+      background: linear-gradient(155deg, var(--accent-tint) 0%, var(--surface) 78%);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 22px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .sec-group-lbl {
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.07em;
+      color: var(--muted); text-transform: uppercase; padding: 4px 4px 0;
+    }
+    .empty-state {
+      background: var(--surface); border: 1px dashed var(--border-strong);
+      border-radius: 18px; padding: 28px 18px; text-align: center;
+      display: none; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .btn-danger-outline {
+      background: var(--danger-bg); color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    /* Android 15 Material 3 Notification Preview */
+    .android-notif {
+      background: var(--surface);
+      border: 1.5px solid var(--danger-border);
+      border-radius: 20px;
+      padding: 13px 14px;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 10px 26px rgba(10, 46, 54, 0.12);
+    }
+    .notif-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .notif-app { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; color: var(--muted); }
+    .notif-actions { display: flex; gap: 12px; padding-top: 4px; border-top: 1px solid var(--border); }
+    .notif-act { font-size: 11px; font-weight: 800; color: var(--accent); cursor: pointer; }
+
+    /* Actionable Advice Strip inside Alert Cards */
+    .advice-box {
+      margin-top: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .advice-row { display: flex; align-items: flex-start; gap: 6px; font-size: 10.5px; color: var(--ink); line-height: 1.45; }
+    .advice-link {
+      align-self: flex-end;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--accent);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP SHOWCASE BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <!-- Custom SmartPond Logo (Classic Teal + White Fish) -->
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <defs>
+          <linearGradient id="logoG" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0FA396"/>
+            <stop offset="100%" stop-color="#075E63"/>
+          </linearGradient>
+        </defs>
+        <rect width="48" height="48" rx="14" fill="url(#logoG)"/>
+        <path d="M12 27C15.5 21.5 21 19 27.5 19.5C31.5 19.8 34.5 22 36.5 24.5C34.5 27 31.5 29.2 27.5 29.5C21 30 15.5 27.5 12 22V27Z" fill="white" fill-opacity="0.96"/>
+        <path d="M13 24.5L9 20.5V28.5L13 24.5Z" fill="white" fill-opacity="0.92"/>
+        <circle cx="29.5" cy="23.5" r="1.7" fill="#075E63"/>
+        <path d="M15 35C18 33.2 21 33.2 24 35C27 36.8 30 36.8 33 35" stroke="#9EF0E1" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M21 13.5C23 12 25.5 12 27.5 13.5" stroke="#9EF0E1" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="topbar-title">SmartPond Pro v2 — Màu Teal Chuẩn &amp; Bố cục Bento Mới</div>
+        <div class="topbar-sub">Giữ đúng bảng màu &amp; logo SmartPond · Vòng điểm ao · Sparkline · Bồn mực nước · Dock nổi · Đầy đủ Bật thông báo FCM V1</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="simOnline" onclick="setSimState('online')">● Online (Chủ ao)</button>
+        <button class="ctrl-btn" id="simOffline" onclick="setSimState('offline')">○ Mất kết nối</button>
+        <button class="ctrl-btn" id="simViewer" onclick="setSimState('viewer')">👁 Người xem</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="themeLight" onclick="setTheme('light')">☀️ Sáng</button>
+        <button class="ctrl-btn" id="themeDark" onclick="setTheme('dark')">🌙 Tối</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="viewGrid" onclick="setView('grid')">6 màn hình</button>
+        <button class="ctrl-btn" id="viewProto" onclick="setView('proto')">Tương tác</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="highlights">
+    <div class="hl-item"><span class="hl-dot"></span><b>Khác biệt hoàn toàn bản cũ:</b> Bento Marine Pro + chuyển Sáng/Tối tức thì</div>
+    <div class="hl-item"><span class="hl-dot"></span><b>Trực quan cao:</b> Vòng điểm ao 84/100, biểu đồ mini trong thẻ, bồn mực nước 75%</div>
+    <div class="hl-item"><span class="hl-dot"></span><b>Điều khiển như Apple Home:</b> Thẻ vuông phát sáng khi BẬT + xác nhận ESP32</div>
+    <div class="hl-item"><span class="hl-dot"></span><b>Đầy đủ Bật thông báo:</b> Thẻ Push FCM V1 nổi bật ngay đầu tab Cài đặt + nút test</div>
+  </section>
+
+  <!-- 6 MOBILE SCREENS -->
+  <main class="board" id="board">
+    <div class="proto-bar" id="protoBar">
+      <button class="proto-pill" onclick="showScreen(0)">01 · Đăng nhập</button>
+      <button class="proto-pill active" onclick="showScreen(1)">02 · Tổng quan</button>
+      <button class="proto-pill" onclick="showScreen(2)">03 · Lịch sử</button>
+      <button class="proto-pill" onclick="showScreen(3)">04 · Điều khiển</button>
+      <button class="proto-pill" onclick="showScreen(4)">05 · Cảnh báo</button>
+      <button class="proto-pill" onclick="showScreen(5)">06 · Cài đặt</button>
+    </div>
+
+    <!-- ==================== 01 · ĐĂNG NHẬP ==================== -->
+    <div class="screen-col" data-idx="0">
+      <div class="screen-meta">
+        <span class="screen-meta-title">01 · Đăng nhập</span>
+        <span class="screen-meta-pill">Firebase Auth</span>
+      </div>
+      <div class="phone">
+        <div style="background:linear-gradient(160deg,#06222B 0%,#0A3A47 55%,#06575C 100%);padding-bottom:28px;position:relative;overflow:hidden;flex-shrink:0">
+          <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.2" viewBox="0 0 390 290" fill="none">
+            <circle cx="330" cy="40" r="120" fill="#00E5C4" fill-opacity="0.22"/>
+            <path d="M-20 225 C75 180, 165 265, 255 215 C325 178, 365 220, 415 198" stroke="#00E5C4" stroke-width="2"/>
+            <path d="M-20 250 C90 212, 180 286, 270 238 C335 204, 370 245, 415 225" stroke="#38BDF8" stroke-width="1.5"/>
+          </svg>
+          <div class="status-bar on-dark"><span>09:41</span><span>5G · 100%</span></div>
+          <div style="padding:18px 24px 0;position:relative;z-index:2">
+            <div style="display:flex;align-items:center;gap:12px">
+              <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+                <rect width="48" height="48" rx="14" fill="url(#logoG)"/>
+                <path d="M12 27C15.5 21.5 21 19 27.5 19.5C31.5 19.8 34.5 22 36.5 24.5C34.5 27 31.5 29.2 27.5 29.5C21 30 15.5 27.5 12 22V27Z" fill="white"/>
+                <path d="M13 24.5L9 20.5V28.5L13 24.5Z" fill="white"/>
+                <circle cx="29.5" cy="23.5" r="1.7" fill="#075E63"/>
+                <path d="M15 35C18 33.2 21 33.2 24 35C27 36.8 30 36.8 33 35" stroke="#9EF0E1" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+              <div>
+                <div style="font-size:14px;font-weight:800;letter-spacing:0.1em;color:#00E5C4">SMARTPOND</div>
+                <div style="font-size:11px;color:#BDE3DC">Hệ thống IoT ao nuôi thông minh</div>
+              </div>
+            </div>
+            <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:800;color:#fff;line-height:1.2;margin-top:18px">Kiểm soát ao nuôi<br/>ngay trong tầm tay.</div>
+            <div style="font-size:12.5px;color:#A9D6CE;margin-top:8px;line-height:1.5">Giám sát 5 chỉ số nước theo thời gian thực, điều khiển thiết bị và nhận cảnh báo đẩy tức thì.</div>
+          </div>
+        </div>
+
+        <div class="body" style="padding:18px 18px 24px">
+          <div class="bento" style="padding:18px;display:flex;flex-direction:column;gap:14px">
+            <div>
+              <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800">Đăng nhập</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">Sử dụng tài khoản được cấp quyền trong ao nuôi.</div>
+            </div>
+
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">EMAIL TÀI KHOẢN</div>
+              <div class="input-wrap">
+                <span style="display:flex;align-items:center;gap:9px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                  truonga01.dev@gmail.com
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">MẬT KHẨU</div>
+              <div class="input-wrap">
+                <span style="display:flex;align-items:center;gap:9px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  ••••••••••••
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.9"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+            </div>
+
+            <button class="btn btn-accent" onclick="showScreen(1)" style="padding:13px;margin-top:4px">
+              Đăng nhập hệ thống
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+
+          <div class="bento" style="padding:12px 14px;display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-color:rgba(0,210,180,0.28)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <div style="font-size:11px;color:var(--ink);line-height:1.45">Xác thực <b>Firebase ID Token</b> · Tự phân quyền <b>Chủ ao</b> &amp; <b>Người xem</b>.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 02 · TỔNG QUAN ==================== -->
+    <div class="screen-col proto-active" data-idx="1">
+      <div class="screen-meta">
+        <span class="screen-meta-title">02 · Tổng quan (Bento Pro)</span>
+        <span class="screen-meta-pill">Health Ring + Sparklines</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar"><span>09:41</span><span>5G · 100%</span></div>
+        <div class="app-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <svg width="34" height="34" viewBox="0 0 48 48" fill="none">
+              <rect width="48" height="48" rx="11" fill="url(#logoG)"/>
+              <path d="M12 27C15.5 21.5 21 19 27.5 19.5C31.5 19.8 34.5 22 36.5 24.5C34.5 27 31.5 29.2 27.5 29.5C21 30 15.5 27.5 12 22V27Z" fill="white"/>
+              <path d="M13 24.5L9 20.5V28.5L13 24.5Z" fill="white"/>
+              <circle cx="29.5" cy="23.5" r="1.7" fill="#075E63"/>
+              <path d="M15 35C18 33.2 21 33.2 24 35C27 36.8 30 36.8 33 35" stroke="#9EF0E1" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:800;letter-spacing:0.04em">SMARTPOND</div>
+              <div style="font-size:11.5px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:3px">Ao nuôi số 1 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></div>
+            </div>
+          </div>
+          <span class="pill pill-safe" id="ovConnBadge"><span class="pulse-dot" id="ovConnDot"></span><span id="ovConnTxt">Online · 3s</span></span>
+        </div>
+
+        <div class="body">
+          <!-- Health Ring Bento Hero -->
+          <div class="bento-hero">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div style="flex:1">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span class="pill pill-glass">TỰ ĐỘNG</span>
+                  <span style="font-size:10.5px;color:#99C9C2">09:41:12</span>
+                </div>
+                <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;margin-top:8px">Chất lượng ao: Khá</div>
+                <div style="font-size:11.5px;color:#A5D4CD;margin-top:4px;line-height:1.4">4/5 chỉ số ổn định · Quạt oxy đang tự chạy để bù DO.</div>
+              </div>
+              <!-- Circular Health Gauge -->
+              <svg width="74" height="74" viewBox="0 0 80 80" style="flex-shrink:0">
+                <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7"/>
+                <circle cx="40" cy="40" r="32" fill="none" stroke="#00E5C4" stroke-width="7" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="36" transform="rotate(-90 40 40)"/>
+                <text x="40" y="38" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="800" font-family="Plus Jakarta Sans">84</text>
+                <text x="40" y="51" text-anchor="middle" fill="#99D4CA" font-size="9" font-weight="700">ĐIỂM AO</text>
+              </svg>
+            </div>
+            <div onclick="showScreen(4)" style="cursor:pointer;margin-top:12px;background:rgba(239,68,68,0.22);border:1px solid rgba(248,113,113,0.45);border-radius:13px;padding:8px 11px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#FFD6D3;font-weight:600">
+              <span>⚠ DO thấp: <b>3.8 mg/L</b> (&lt; 5.0)</span>
+              <span style="color:#fff;font-weight:800">Xem ›</span>
+            </div>
+          </div>
+
+          <!-- 2x2 Bento Sensor Tiles with Mini Sparklines -->
+          <div class="bento-grid-2">
+            <!-- Temp -->
+            <div class="sensor-tile">
+              <div class="sensor-head">
+                <div class="sensor-ico" style="background:rgba(249,115,22,0.16);color:#E07B3C">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                </div>
+                <span class="pill pill-safe">An toàn</span>
+              </div>
+              <div class="sensor-lbl">Nhiệt độ · 25–32°C</div>
+              <div><span class="sensor-val">28.5</span><span class="sensor-unit">°C</span></div>
+              <svg width="100%" height="24" viewBox="0 0 130 24" fill="none">
+                <path d="M2 16 C22 14, 38 10, 58 12 C78 14, 98 9, 128 10" stroke="#0B8F63" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- pH -->
+            <div class="sensor-tile">
+              <div class="sensor-head">
+                <div class="sensor-ico" style="background:rgba(14,165,233,0.16);color:#0284C7">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0L12 2.7z"/></svg>
+                </div>
+                <span class="pill pill-safe">An toàn</span>
+              </div>
+              <div class="sensor-lbl">Độ pH · 6.5–8.5</div>
+              <div><span class="sensor-val">7.2</span><span class="sensor-unit">pH</span></div>
+              <svg width="100%" height="24" viewBox="0 0 130 24" fill="none">
+                <path d="M2 12 C25 11, 50 13, 76 10 C98 9, 114 11, 128 10" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- DO Danger -->
+            <div class="sensor-tile danger">
+              <div class="sensor-head">
+                <div class="sensor-ico" style="background:var(--danger-bg);color:var(--danger)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                </div>
+                <span class="pill pill-danger">Thấp</span>
+              </div>
+              <div class="sensor-lbl">Oxy DO · ≥ 5.0 mg/L</div>
+              <div><span class="sensor-val" style="color:var(--danger)">3.8</span><span class="sensor-unit">mg/L</span></div>
+              <svg width="100%" height="24" viewBox="0 0 130 24" fill="none">
+                <path d="M2 5 C28 7, 52 11, 78 15 C98 19, 112 20, 128 19" stroke="#C8372D" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- Turbidity Warn -->
+            <div class="sensor-tile warn">
+              <div class="sensor-head">
+                <div class="sensor-ico" style="background:var(--warn-bg);color:var(--warn)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" fill-opacity="0.25"/></svg>
+                </div>
+                <span class="pill pill-warn">Cận ngưỡng</span>
+              </div>
+              <div class="sensor-lbl">Độ đục · ≤ 100 NTU</div>
+              <div><span class="sensor-val" style="color:var(--warn)">82</span><span class="sensor-unit">NTU</span></div>
+              <svg width="100%" height="24" viewBox="0 0 130 24" fill="none">
+                <path d="M2 18 C28 17, 54 13, 82 9 C102 7, 114 6, 128 5" stroke="#C96A12" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Visual Water Level Tank Widget -->
+          <div class="tank-widget">
+            <div class="tank-visual">
+              <div class="tank-water"></div>
+              <div class="tank-pct">75%</div>
+            </div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:13px;font-weight:800">Mực nước ao</span>
+                <span class="pill pill-safe">An toàn</span>
+              </div>
+              <div style="font-size:10.5px;color:var(--muted);margin-top:3px">Ngưỡng bơm: bật &lt; 30% · tắt ≥ 85%</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px">
+                <span class="pill" style="background:var(--input-bg);color:var(--muted)">Bơm: TẮT</span>
+                <span class="pill pill-safe">Oxy: BẬT</span>
+                <span class="pill pill-accent">Ăn: 3 lần</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-wrap">
+          <nav class="dock">
+            <div class="dock-item active" onclick="showScreen(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Tổng quan</div>
+            <div class="dock-item" onclick="showScreen(2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>Lịch sử</div>
+            <div class="dock-item" onclick="showScreen(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg>Điều khiển</div>
+            <div class="dock-item" onclick="showScreen(4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dock-badge">3</span>Cảnh báo</div>
+            <div class="dock-item" onclick="showScreen(5)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9c0 .7.4 1.3 1 1.5h.1a2 2 0 1 1 0 4h-.1c-.6.2-1 .8-1 1.5z"/></svg>Cài đặt</div>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 03 · LỊCH SỬ ==================== -->
+    <div class="screen-col" data-idx="2">
+      <div class="screen-meta">
+        <span class="screen-meta-title">03 · Lịch sử &amp; Phân tích</span>
+        <span class="screen-meta-pill">Vùng an toàn + CSV</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar"><span>09:41</span><span>5G · 100%</span></div>
+        <div class="app-top">
+          <div class="app-top-title">Lịch sử đo</div>
+          <button class="btn btn-outline btn-sm">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            Xuất CSV
+          </button>
+        </div>
+
+        <div class="body">
+          <div class="chips" id="histMetricChips">
+            <span class="chip" onclick="selectHistMetric(this,'temp')">Nhiệt độ</span>
+            <span class="chip" onclick="selectHistMetric(this,'ph')">pH</span>
+            <span class="chip active" onclick="selectHistMetric(this,'do')">Oxy DO</span>
+            <span class="chip" onclick="selectHistMetric(this,'turb')">Độ đục</span>
+            <span class="chip" onclick="selectHistMetric(this,'lvl')">Mực nước</span>
+          </div>
+
+          <div class="seg" id="histRangeSeg">
+            <div class="seg-btn" onclick="selectHistRange(this,'1h')">1 giờ · raw</div>
+            <div class="seg-btn active" onclick="selectHistRange(this,'24h')">24 giờ · giờ</div>
+            <div class="seg-btn" onclick="selectHistRange(this,'7d')">7 ngày · ngày</div>
+          </div>
+
+          <div class="bento">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <div>
+                <div style="font-size:13.5px;font-weight:800" id="histChartTitle">Oxy hòa tan (mg/L)</div>
+                <div style="font-size:10.5px;color:var(--muted)">Vùng xanh là khoảng an toàn</div>
+              </div>
+              <span class="pill pill-danger" id="histPointPill">14:20 · 3.8 mg/L</span>
+            </div>
+
+            <!-- Shaded Safe-Zone SVG Area Chart -->
+            <svg width="100%" viewBox="0 0 326 176" fill="none">
+              <defs>
+                <linearGradient id="neonArea" x1="0" y1="20" x2="0" y2="148" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#00D2B4" stop-opacity="0.32"/>
+                  <stop offset="100%" stop-color="#00D2B4" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <rect width="326" height="152" rx="14" fill="var(--chart-bg)"/>
+              <!-- Safe Zone Band (5.0 - 6.5) -->
+              <rect x="28" y="48" width="286" height="32" fill="#10D48E" fill-opacity="0.11"/>
+              <line x1="28" y1="48" x2="314" y2="48" stroke="#10D48E" stroke-width="1.1" stroke-dasharray="4 4"/>
+              <line x1="28" y1="80" x2="314" y2="80" stroke="#F87171" stroke-width="1.2" stroke-dasharray="4 4"/>
+              <line x1="28" y1="115" x2="314" y2="115" stroke="var(--grid-line)" stroke-width="1"/>
+              <text x="7" y="52" fill="#84A6AA" font-size="9" font-weight="600">6.5</text>
+              <text x="7" y="84" fill="#F87171" font-size="9" font-weight="700">5.0</text>
+              <text x="7" y="119" fill="#84A6AA" font-size="9" font-weight="600">3.0</text>
+
+              <path d="M32 58 C58 50, 74 62, 102 52 C130 42, 148 56, 176 72 C200 84, 214 114, 236 106 C260 98, 282 72, 310 64 L310 146 L32 146 Z" fill="url(#neonArea)"/>
+              <path d="M32 58 C58 50, 74 62, 102 52 C130 42, 148 56, 176 72 C200 84, 214 114, 236 106 C260 98, 282 72, 310 64" stroke="#00D2B4" stroke-width="2.8" stroke-linecap="round"/>
+
+              <line x1="234" y1="16" x2="234" y2="146" stroke="#F87171" stroke-opacity="0.3" stroke-width="1"/>
+              <circle cx="234" cy="107" r="6" fill="#EF4444" stroke="#fff" stroke-width="2.2"/>
+              <circle cx="310" cy="64" r="4.5" fill="#00D2B4" stroke="#fff" stroke-width="2"/>
+
+              <text x="30" y="168" fill="#84A6AA" font-size="9" font-weight="600">00:00</text>
+              <text x="100" y="168" fill="#84A6AA" font-size="9" font-weight="600">06:00</text>
+              <text x="168" y="168" fill="#84A6AA" font-size="9" font-weight="600">12:00</text>
+              <text x="224" y="168" fill="#F87171" font-size="9" font-weight="800">14:20</text>
+              <text x="286" y="168" fill="#84A6AA" font-size="9" font-weight="600">Bây giờ</text>
+            </svg>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            <div class="bento" style="padding:11px;border-radius:16px"><div style="font-size:10px;color:var(--muted);font-weight:600">Thấp nhất</div><div style="font-size:16px;font-weight:800;color:var(--danger);margin-top:3px" id="statMin">3.8</div></div>
+            <div class="bento" style="padding:11px;border-radius:16px"><div style="font-size:10px;color:var(--muted);font-weight:600">Trung bình</div><div style="font-size:16px;font-weight:800;color:var(--accent);margin-top:3px" id="statAvg">5.6</div></div>
+            <div class="bento" style="padding:11px;border-radius:16px"><div style="font-size:10px;color:var(--muted);font-weight:600">Cao nhất</div><div style="font-size:16px;font-weight:800;color:var(--safe);margin-top:3px" id="statMax">7.1</div></div>
+          </div>
+
+          <div class="bento" style="padding:12px 14px">
+            <div style="font-size:12.5px;font-weight:800;margin-bottom:4px">Bản ghi mới nhất</div>
+            <div class="log-row"><span style="color:var(--muted)">14:25 · 03/12</span><span style="font-weight:700;color:var(--safe)">5.8 mg/L</span></div>
+            <div class="log-row"><span style="color:var(--muted)">14:20 · 03/12</span><span style="font-weight:700;color:var(--danger)">3.8 mg/L · Thấp</span></div>
+            <div class="log-row"><span style="color:var(--muted)">14:15 · 03/12</span><span style="font-weight:700;color:var(--warn)">4.6 mg/L · Thấp</span></div>
+          </div>
+        </div>
+
+        <div class="dock-wrap">
+          <nav class="dock">
+            <div class="dock-item" onclick="showScreen(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Tổng quan</div>
+            <div class="dock-item active" onclick="showScreen(2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>Lịch sử</div>
+            <div class="dock-item" onclick="showScreen(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg>Điều khiển</div>
+            <div class="dock-item" onclick="showScreen(4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dock-badge">3</span>Cảnh báo</div>
+            <div class="dock-item" onclick="showScreen(5)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9c0 .7.4 1.3 1 1.5h.1a2 2 0 1 1 0 4h-.1c-.6.2-1 .8-1 1.5z"/></svg>Cài đặt</div>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 04 · ĐIỀU KHIỂN ==================== -->
+    <div class="screen-col" data-idx="3">
+      <div class="screen-meta">
+        <span class="screen-meta-title">04 · Điều khiển (Smart Tiles)</span>
+        <span class="screen-meta-pill">Thẻ cảm ứng + Audit Log</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar"><span>09:41</span><span>5G · 100%</span></div>
+        <div class="app-top">
+          <div class="app-top-title">Điều khiển ao</div>
+          <span class="pill pill-accent" id="ctlRoleBadge">Chủ ao</span>
+        </div>
+
+        <div class="body">
+          <div class="seg">
+            <div class="seg-btn" id="modeAuto" onclick="setOpMode('auto')">Tự động (AUTO)</div>
+            <div class="seg-btn active" id="modeManual" onclick="setOpMode('manual')">Thủ công (MANUAL)</div>
+          </div>
+
+          <div class="bento" style="padding:10px 12px;border-radius:14px;background:var(--safe-bg);border-color:rgba(16,212,142,0.38);display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--safe)" id="espStatusBanner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="flex-shrink:0"><path d="M20 6 9 17l-5-5"/></svg>
+            <span>ESP32 đã xác nhận bật Quạt sục oxy · 2s trước</span>
+          </div>
+
+          <!-- 2x1 Tactile Smart Home Tiles (clickable!) -->
+          <div class="bento-grid-2">
+            <div class="ctl-tile" id="tilePump" onclick="toggleTile('pump')">
+              <div class="ctl-tile-top">
+                <div class="sensor-ico" style="background:rgba(14,165,233,0.16);color:#38BDF8">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0L12 2.7z"/></svg>
+                </div>
+                <div class="ctl-power">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:800">Máy bơm</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px" id="pumpStateTxt">Đang tắt · 75% nước</div>
+              </div>
+            </div>
+
+            <div class="ctl-tile on-oxy" id="tileOxy" onclick="toggleTile('oxy')">
+              <div class="ctl-tile-top">
+                <div class="sensor-ico" style="background:var(--accent-soft);color:var(--accent)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                </div>
+                <div class="ctl-power">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:800">Quạt oxy</div>
+                <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:2px" id="oxyStateTxt">Đang bật · DO 3.8</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feeding Servo Card -->
+          <div class="bento" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:14px;font-weight:800">Máy cho ăn (Servo)</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px">Đã mở 3 lần hôm nay · Lịch: 07:00, 11:30, 17:00</div>
+              </div>
+              <span class="pill pill-accent">3 nhịp</span>
+            </div>
+            <div style="background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:12px;padding:8px 10px;font-size:10.5px;color:var(--warn);font-weight:600;line-height:1.4">
+              ⚠ DO đang thấp (3.8 mg/L) — ESP32 tự bảo vệ, không mở cửa thức ăn khi thiếu oxy.
+            </div>
+            <button class="btn btn-accent" style="opacity:0.45">Gửi lệnh cho ăn ngay</button>
+          </div>
+
+          <!-- Audit Log -->
+          <div class="bento" style="padding:12px 14px">
+            <div style="font-size:12.5px;font-weight:800;margin-bottom:4px">Nhật ký thao tác (Audit Log)</div>
+            <div class="log-row"><span><b style="color:var(--accent)">Chủ ao</b> · Bật Quạt sục oxy</span><span style="color:var(--muted);font-size:10.5px">14:22</span></div>
+            <div class="log-row"><span><b style="color:var(--accent)">Chủ ao</b> · Chuyển Thủ công</span><span style="color:var(--muted);font-size:10.5px">14:21</span></div>
+            <div class="log-row"><span><b style="color:var(--warn)">ESP32</b> · Tự bật Quạt (DO thấp)</span><span style="color:var(--muted);font-size:10.5px">14:15</span></div>
+          </div>
+        </div>
+
+        <div class="dock-wrap">
+          <nav class="dock">
+            <div class="dock-item" onclick="showScreen(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Tổng quan</div>
+            <div class="dock-item" onclick="showScreen(2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>Lịch sử</div>
+            <div class="dock-item active" onclick="showScreen(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg>Điều khiển</div>
+            <div class="dock-item" onclick="showScreen(4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dock-badge">3</span>Cảnh báo</div>
+            <div class="dock-item" onclick="showScreen(5)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9c0 .7.4 1.3 1 1.5h.1a2 2 0 1 1 0 4h-.1c-.6.2-1 .8-1 1.5z"/></svg>Cài đặt</div>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 05 · CẢNH BÁO ==================== -->
+    <div class="screen-col" data-idx="4">
+      <div class="screen-meta">
+        <span class="screen-meta-title">05 · Cảnh báo &amp; Push</span>
+        <span class="screen-meta-pill">Lọc thật + Android Push</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar"><span>09:41</span><span>5G · 100%</span></div>
+        <div class="app-top">
+          <div class="app-top-title">Cảnh báo</div>
+          <span class="pill pill-danger">2 nguy hiểm · 2 cảnh báo</span>
+        </div>
+
+        <div class="body">
+          <!-- Standard Android 15 Material 3 Push Notification Preview -->
+          <div class="android-notif">
+            <div class="notif-head">
+              <div class="notif-app">
+                <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+                  <rect width="48" height="48" rx="12" fill="url(#logoG)"/>
+                  <path d="M12 27C15.5 21.5 21 19 27.5 19.5C31.5 19.8 34.5 22 36.5 24.5C34.5 27 31.5 29.2 27.5 29.5C21 30 15.5 27.5 12 22V27Z" fill="white"/>
+                </svg>
+                <span>SmartPond · Cảnh báo ao nuôi</span>
+              </div>
+              <span style="font-size:10px;color:var(--muted);font-weight:600">vừa xong ▾</span>
+            </div>
+            <div>
+              <div style="font-size:12.5px;font-weight:800;color:var(--danger)">Oxy hòa tan thấp nghiêm trọng (3.8 mg/L)</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4">Ao nuôi số 1 dưới ngưỡng 5.0 mg/L. Quạt sục oxy đã tự kích hoạt.</div>
+            </div>
+            <div class="notif-actions">
+              <span class="notif-act" onclick="showScreen(3)">Mở Điều khiển ›</span>
+              <span class="notif-act" style="color:var(--muted)" onclick="filterAlerts(document.querySelector('#alertFilterChips .chip:nth-child(2)'),'do')">Lọc cảnh báo DO</span>
+            </div>
+          </div>
+
+          <div class="chips" id="alertFilterChips">
+            <span class="chip active" onclick="filterAlerts(this,'all')">Tất cả (4)</span>
+            <span class="chip" onclick="filterAlerts(this,'do')">Oxy DO (2)</span>
+            <span class="chip" onclick="filterAlerts(this,'temp')">Nhiệt độ (1)</span>
+            <span class="chip" onclick="filterAlerts(this,'ph')">pH (0)</span>
+            <span class="chip" onclick="filterAlerts(this,'turb')">Độ đục (1)</span>
+            <span class="chip" onclick="filterAlerts(this,'lvl')">Mực nước (0)</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px" id="alertListWrap">
+            <div class="alert-item crit" data-cat="do">
+              <div class="alert-stripe" style="background:var(--danger-solid)"></div>
+              <div style="flex:1">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span class="pill pill-danger">NGUY HIỂM</span>
+                  <span style="font-size:10px;color:var(--muted);font-weight:600">14:20 · Hôm nay</span>
+                </div>
+                <div style="font-size:13px;font-weight:800;margin-top:5px">Oxy hòa tan thấp nghiêm trọng</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4">DO đo được <b style="color:var(--danger)">3.8 mg/L</b> (ngưỡng bật quạt &lt; 5.0 mg/L).</div>
+                <div class="advice-box">
+                  <div class="advice-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink:0;margin-top:1px"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                    <span><b>Khuyến nghị:</b> Duy trì quạt sục oxy và tạm ngừng cho ăn đến khi DO ≥ 5.0 mg/L.</span>
+                  </div>
+                  <span class="advice-link" onclick="showScreen(3)">Đi tới Điều khiển ›</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert-item warn" data-cat="temp">
+              <div class="alert-stripe" style="background:var(--warn)"></div>
+              <div style="flex:1">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span class="pill pill-warn">CẢNH BÁO</span>
+                  <span style="font-size:10px;color:var(--muted);font-weight:600">13:05 · Hôm nay</span>
+                </div>
+                <div style="font-size:13px;font-weight:800;margin-top:5px">Nhiệt độ nước vượt ngưỡng cao</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4">Nhiệt độ đạt <b style="color:var(--warn)">33.4 °C</b> (ngưỡng tối đa 32.0 °C).</div>
+                <div class="advice-box">
+                  <div class="advice-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink:0;margin-top:1px"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                    <span><b>Khuyến nghị:</b> Cấp thêm nước mát, bật quạt đối lưu và giảm khẩu phần ăn trưa.</span>
+                  </div>
+                  <span class="advice-link" onclick="showScreen(3)">Đi tới Điều khiển ›</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert-item warn" data-cat="turb">
+              <div class="alert-stripe" style="background:var(--warn)"></div>
+              <div style="flex:1">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span class="pill pill-warn">CẢNH BÁO</span>
+                  <span style="font-size:10px;color:var(--muted);font-weight:600">10:42 · Hôm nay</span>
+                </div>
+                <div style="font-size:13px;font-weight:800;margin-top:5px">Độ đục vượt giới hạn</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4">Độ đục tăng lên <b style="color:var(--warn)">112 NTU</b> (tối đa 100 NTU).</div>
+                <div class="advice-box">
+                  <div class="advice-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink:0;margin-top:1px"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                    <span><b>Khuyến nghị:</b> Hạn chế thức ăn dư, kiểm tra lọc tuần hoàn và thay nước từng phần.</span>
+                  </div>
+                  <span class="advice-link" onclick="showScreen(2)">Xem biểu đồ Lịch sử ›</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="alert-item crit" data-cat="do">
+              <div class="alert-stripe" style="background:var(--danger-solid)"></div>
+              <div style="flex:1">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span class="pill pill-danger">NGUY HIỂM</span>
+                  <span style="font-size:10px;color:var(--muted);font-weight:600">06:18 · Hôm nay</span>
+                </div>
+                <div style="font-size:13px;font-weight:800;margin-top:5px">Oxy hòa tan thấp</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4">DO giảm xuống <b>4.5 mg/L</b> · Push Worker đã gửi thành công.</div>
+                <div class="advice-box">
+                  <div class="advice-row">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" style="flex-shrink:0;margin-top:1px"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                    <span><b>Khuyến nghị:</b> Theo dõi xu hướng DO sáng sớm và kiểm tra công suất máy sục oxy.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="empty-state" id="alertEmptyState">
+              <div class="sensor-ico" style="width:44px;height:44px;border-radius:14px;background:var(--safe-bg);color:var(--safe)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+              <div style="font-size:13.5px;font-weight:800">Không có cảnh báo nào</div>
+              <div style="font-size:11.5px;color:var(--muted);line-height:1.45">Chỉ số này hoàn toàn ổn định trong 24 giờ qua.</div>
+              <button class="btn btn-outline btn-sm" style="margin-top:4px" onclick="filterAlerts(document.querySelector('#alertFilterChips .chip'), 'all')">Xem tất cả cảnh báo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-wrap">
+          <nav class="dock">
+            <div class="dock-item" onclick="showScreen(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Tổng quan</div>
+            <div class="dock-item" onclick="showScreen(2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>Lịch sử</div>
+            <div class="dock-item" onclick="showScreen(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg>Điều khiển</div>
+            <div class="dock-item active" onclick="showScreen(4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Cảnh báo</div>
+            <div class="dock-item" onclick="showScreen(5)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9c0 .7.4 1.3 1 1.5h.1a2 2 0 1 1 0 4h-.1c-.6.2-1 .8-1 1.5z"/></svg>Cài đặt</div>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 06 · CÀI ĐẶT (CÓ BẬT THÔNG BÁO NỔI BẬT) ==================== -->
+    <div class="screen-col" data-idx="5">
+      <div class="screen-meta">
+        <span class="screen-meta-title">06 · Cài đặt (Bật thông báo &amp; Ngưỡng)</span>
+        <span class="screen-meta-pill">FCM V1 + Lịch ăn + 2 cột</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar"><span>09:41</span><span>5G · 100%</span></div>
+        <div class="app-top">
+          <div class="app-top-title">Cài đặt</div>
+          <span class="pill pill-accent" id="setRoleBadge">Chủ ao</span>
+        </div>
+
+        <div class="body">
+          <div class="sec-group-lbl">Thông báo &amp; Kết nối</div>
+          <!-- PROMINENT PUSH NOTIFICATION SECTION -->
+          <div class="push-hero-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="sensor-ico" style="width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:800">Thông báo đẩy (Push)</div>
+                  <div style="font-size:11px;color:var(--safe);font-weight:700;margin-top:1px" id="pushStatusTxt">● Đã đăng ký thiết bị (FCM V1)</div>
+                </div>
+              </div>
+              <div class="switch on" id="pushSwitch" onclick="togglePush()"><div class="switch-knob"></div></div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);line-height:1.45">Nhận cảnh báo ao nuôi ngay cả khi đóng ứng dụng. Yêu cầu Development Build Android.</div>
+            <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:8px">
+              <button class="btn btn-accent" style="padding:11px;font-size:11.5px" onclick="alert('Đã đăng ký lại Expo Push Token thành công!')">Bật / Đăng ký lại</button>
+              <button class="btn btn-outline" style="padding:11px;font-size:11.5px" onclick="alert('Đã gửi yêu cầu thông báo test!')">Thử thông báo</button>
+            </div>
+          </div>
+
+          <div class="sec-group-lbl">Ao nuôi &amp; Thiết bị</div>
+          <!-- Pond, Account, Device & Theme -->
+          <div class="bento" style="display:flex;flex-direction:column;gap:9px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:13.5px;font-weight:800">Ao nuôi số 1 · Đà Nẵng</div>
+                <div style="font-size:10.5px;color:var(--muted)" id="setAccountLine">truonga01.dev@gmail.com · <b style="color:var(--accent)">Chủ ao</b></div>
+              </div>
+              <span class="pill pill-accent" style="padding:7px 11px">2 thành viên ›</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:var(--input-bg);border-radius:10px;padding:8px 10px;font-size:10.5px;color:var(--muted)">
+              <span>ESP32 FW 1.0.0 · RSSI -69 dBm</span>
+              <span>API: 09:41:12</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
+              <span style="font-size:12px;font-weight:700">Chế độ tối (Dark Mode)</span>
+              <div class="switch" id="appThemeSwitch" onclick="toggleAppTheme()"><div class="switch-knob"></div></div>
+            </div>
+          </div>
+
+          <div class="sec-group-lbl">Tự động hóa &amp; Ngưỡng</div>
+          <!-- Feeding Schedule -->
+          <div class="bento" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:13.5px;font-weight:800">Lập lịch cho ăn</div>
+                <div style="font-size:11px;color:var(--muted)">Mở servo theo khung giờ</div>
+              </div>
+              <div class="switch on"><div class="switch-knob"></div></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:7px">
+              <span class="pill pill-accent" style="padding:8px 12px">07:00 ×</span>
+              <span class="pill pill-accent" style="padding:8px 12px">11:30 ×</span>
+              <span class="pill pill-accent" style="padding:8px 12px">17:00 ×</span>
+              <span class="pill" style="padding:8px 12px;border:1px dashed var(--accent);color:var(--accent)">+ Thêm giờ</span>
+            </div>
+          </div>
+
+          <!-- Collapsible 9-Threshold Accordion -->
+          <div class="bento" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="toggleThresholdAccordion()">
+              <div>
+                <div style="font-size:13.5px;font-weight:800">Ngưỡng cảnh báo (9 thông số)</div>
+                <div style="font-size:10.5px;color:var(--muted)">Bấm để thu gọn / mở rộng</div>
+              </div>
+              <span class="pill pill-accent" id="thAccArrow">Thu gọn ▴</span>
+            </div>
+            <div id="thAccBody" style="display:flex;flex-direction:column;gap:9px">
+              <div class="pair-2">
+                <div class="num-field"><span>Nhiệt Min</span><span>25.0°C</span></div>
+                <div class="num-field"><span>Nhiệt Max</span><span>32.0°C</span></div>
+                <div class="num-field"><span>pH Min</span><span>6.5</span></div>
+                <div class="num-field"><span>pH Max</span><span>8.5</span></div>
+                <div class="num-field"><span>DO Bật quạt</span><span>5.0</span></div>
+                <div class="num-field"><span>DO Tắt quạt</span><span>6.5</span></div>
+                <div class="num-field"><span>Nước Bật bơm</span><span>30%</span></div>
+                <div class="num-field"><span>Nước Tắt bơm</span><span>85%</span></div>
+              </div>
+              <div class="num-field"><span>Độ đục tối đa (NTU)</span><span>100 NTU</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:10.5px;color:var(--safe);font-weight:700">✓ Hợp lệ (đạt hysteresis)</span>
+                <span style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer;padding:4px 6px">Mặc định ↺</span>
+              </div>
+              <button class="btn btn-accent" id="saveThBtn" style="margin-top:2px">Lưu cấu hình ngưỡng</button>
+            </div>
+          </div>
+
+          <!-- Safe bottom Logout -->
+          <button class="btn btn-danger-outline" onclick="if(confirm('Đăng xuất khỏi SmartPond?')) showScreen(0)" style="margin-top:4px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Đăng xuất khỏi tài khoản
+          </button>
+        </div>
+
+        <div class="dock-wrap">
+          <nav class="dock">
+            <div class="dock-item" onclick="showScreen(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Tổng quan</div>
+            <div class="dock-item" onclick="showScreen(2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>Lịch sử</div>
+            <div class="dock-item" onclick="showScreen(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg>Điều khiển</div>
+            <div class="dock-item" onclick="showScreen(4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dock-badge">3</span>Cảnh báo</div>
+            <div class="dock-item active" onclick="showScreen(5)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9c0 .7.4 1.3 1 1.5h.1a2 2 0 1 1 0 4h-.1c-.6.2-1 .8-1 1.5z"/></svg>Cài đặt</div>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const board = document.getElementById('board');
+    const cols = document.querySelectorAll('.screen-col');
+    const pills = document.querySelectorAll('.proto-pill');
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('themeDark').classList.toggle('active', theme === 'dark');
+      document.getElementById('themeLight').classList.toggle('active', theme === 'light');
+      document.getElementById('appThemeSwitch').classList.toggle('on', theme === 'dark');
+    }
+    function toggleAppTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      setTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    function setView(mode) {
+      const isProto = mode === 'proto';
+      board.classList.toggle('proto-mode', isProto);
+      document.getElementById('viewGrid').classList.toggle('active', !isProto);
+      document.getElementById('viewProto').classList.toggle('active', isProto);
+    }
+    function showScreen(idx) {
+      setView('proto');
+      cols.forEach((c, i) => c.classList.toggle('proto-active', i === idx));
+      pills.forEach((p, i) => p.classList.toggle('active', i === idx));
+    }
+
+    // Interactive Control Tiles & Mode Lock
+    let pumpOn = false, oxyOn = true, opMode = 'manual';
+    function toggleTile(which) {
+      if (opMode !== 'manual') {
+        document.getElementById('espStatusBanner').querySelector('span').textContent = 'Đang ở chế độ Tự động — chuyển sang Thủ công để bật/tắt Bơm & Quạt.';
+        return;
+      }
+      if (which === 'pump') {
+        pumpOn = !pumpOn;
+        document.getElementById('tilePump').classList.toggle('on-pump', pumpOn);
+        document.getElementById('pumpStateTxt').textContent = pumpOn ? 'Đang bật · Đang bơm nước' : 'Đang tắt · 75% nước';
+        document.getElementById('espStatusBanner').querySelector('span').textContent = pumpOn ? 'ESP32 đã xác nhận bật Máy bơm nước · vừa xong' : 'ESP32 đã xác nhận tắt Máy bơm nước · vừa xong';
+      } else {
+        oxyOn = !oxyOn;
+        document.getElementById('tileOxy').classList.toggle('on-oxy', oxyOn);
+        document.getElementById('oxyStateTxt').textContent = oxyOn ? 'Đang bật · DO 3.8' : 'Đang tắt · DO 3.8';
+        document.getElementById('espStatusBanner').querySelector('span').textContent = oxyOn ? 'ESP32 đã xác nhận bật Quạt sục oxy · vừa xong' : 'ESP32 đã xác nhận tắt Quạt sục oxy · vừa xong';
+      }
+    }
+    function setOpMode(m) {
+      opMode = m;
+      document.getElementById('modeAuto').classList.toggle('active', m === 'auto');
+      document.getElementById('modeManual').classList.toggle('active', m === 'manual');
+      const dim = m === 'auto' ? '0.5' : '1';
+      document.getElementById('tilePump').style.opacity = dim;
+      document.getElementById('tileOxy').style.opacity = dim;
+      document.getElementById('espStatusBanner').querySelector('span').textContent = m === 'auto'
+        ? 'Chế độ Tự động (AUTO) — ESP32 tự điều khiển Bơm & Quạt theo ngưỡng'
+        : 'Chế độ Thủ công (MANUAL) — bấm vào thẻ Bơm / Quạt để điều khiển';
+    }
+    function selectHistRange(el) {
+      document.querySelectorAll('#histRangeSeg .seg-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    // Interactive Push Toggle
+    function togglePush() {
+      const sw = document.getElementById('pushSwitch');
+      const on = sw.classList.toggle('on');
+      const txt = document.getElementById('pushStatusTxt');
+      txt.textContent = on ? '● Đã đăng ký thiết bị (FCM V1)' : '○ Đã tắt thông báo trên thiết bị này';
+      txt.style.color = on ? 'var(--safe)' : 'var(--muted)';
+    }
+
+    // Interactive Alert Filter + Empty State
+    function filterAlerts(el, cat) {
+      document.querySelectorAll('#alertFilterChips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      let shown = 0;
+      document.querySelectorAll('#alertListWrap .alert-item').forEach(item => {
+        const visible = (cat === 'all' || item.dataset.cat === cat);
+        item.style.display = visible ? 'flex' : 'none';
+        if (visible) shown++;
+      });
+      document.getElementById('alertEmptyState').style.display = shown === 0 ? 'flex' : 'none';
+    }
+
+    // Collapsible Thresholds Accordion
+    function toggleThresholdAccordion() {
+      const body = document.getElementById('thAccBody');
+      const arrow = document.getElementById('thAccArrow');
+      const hidden = body.style.display === 'none';
+      body.style.display = hidden ? 'flex' : 'none';
+      arrow.textContent = hidden ? 'Thu gọn ▴' : 'Mở rộng ▾';
+    }
+
+    // Edge-Case Simulator: Online Owner / Offline / Viewer
+    function setSimState(state) {
+      ['simOnline', 'simOffline', 'simViewer'].forEach(id => document.getElementById(id).classList.remove('active'));
+      document.getElementById(state === 'online' ? 'simOnline' : state === 'offline' ? 'simOffline' : 'simViewer').classList.add('active');
+
+      const ovBadge = document.getElementById('ovConnBadge');
+      const ovDot = document.getElementById('ovConnDot');
+      const ovTxt = document.getElementById('ovConnTxt');
+      const ctlRole = document.getElementById('ctlRoleBadge');
+      const setRole = document.getElementById('setRoleBadge');
+      const accLine = document.getElementById('setAccountLine');
+      const saveBtn = document.getElementById('saveThBtn');
+      const banner = document.getElementById('espStatusBanner');
+
+      if (state === 'offline') {
+        ovBadge.className = 'pill pill-danger';
+        ovDot.style.background = 'var(--danger-solid)';
+        ovTxt.textContent = 'Offline · 3 phút';
+        ctlRole.textContent = 'Mất tín hiệu';
+        ctlRole.className = 'pill pill-danger';
+        document.getElementById('tilePump').style.opacity = '0.45';
+        document.getElementById('tileOxy').style.opacity = '0.45';
+        banner.style.background = 'var(--danger-bg)';
+        banner.style.color = 'var(--danger)';
+        banner.querySelector('span').textContent = '⚠ Dữ liệu thiết bị quá cũ (> 60s) — tạm khóa điều khiển để an toàn.';
+        saveBtn.style.display = 'inline-flex';
+      } else if (state === 'viewer') {
+        ovBadge.className = 'pill pill-safe';
+        ovDot.style.background = 'var(--safe)';
+        ovTxt.textContent = 'Online · 3s';
+        ctlRole.textContent = 'Người xem (Chỉ xem)';
+        ctlRole.className = 'pill pill-warn';
+        setRole.textContent = 'Người xem';
+        setRole.className = 'pill pill-warn';
+        accLine.innerHTML = 'viewer@gmail.com · <b style="color:var(--warn)">Người xem</b>';
+        document.getElementById('tilePump').style.opacity = '0.45';
+        document.getElementById('tileOxy').style.opacity = '0.45';
+        banner.style.background = 'var(--warn-bg)';
+        banner.style.color = 'var(--warn)';
+        banner.querySelector('span').textContent = '👁 Tài khoản Người xem chỉ theo dõi trạng thái, không có quyền gửi lệnh.';
+        saveBtn.style.display = 'none';
+      } else {
+        ovBadge.className = 'pill pill-safe';
+        ovDot.style.background = 'var(--safe)';
+        ovTxt.textContent = 'Online · 3s';
+        ctlRole.textContent = 'Chủ ao';
+        ctlRole.className = 'pill pill-accent';
+        setRole.textContent = 'Chủ ao';
+        setRole.className = 'pill pill-accent';
+        accLine.innerHTML = 'truonga01.dev@gmail.com · <b style="color:var(--accent)">Chủ ao</b>';
+        document.getElementById('tilePump').style.opacity = opMode === 'auto' ? '0.5' : '1';
+        document.getElementById('tileOxy').style.opacity = opMode === 'auto' ? '0.5' : '1';
+        banner.style.background = 'var(--safe-bg)';
+        banner.style.color = 'var(--safe)';
+        banner.querySelector('span').textContent = 'ESP32 đã xác nhận bật Quạt sục oxy · 2s trước';
+        saveBtn.style.display = 'inline-flex';
+      }
+    }
+
+    // Interactive History Metric Switcher
+    const metricData = {
+      temp: { title: 'Nhiệt độ nước (°C)', pill: '14:20 · 28.5 °C', min: '26.4°C', avg: '28.2°C', max: '31.5°C' },
+      ph:   { title: 'Độ pH', pill: '14:20 · 7.2 pH', min: '6.8', avg: '7.2', max: '7.7' },
+      do:   { title: 'Oxy hòa tan (mg/L)', pill: '14:20 · 3.8 mg/L', min: '3.8', avg: '5.6', max: '7.1' },
+      turb: { title: 'Độ đục (NTU)', pill: '14:20 · 82 NTU', min: '24', avg: '58', max: '112' },
+      lvl:  { title: 'Mực nước ao (%)', pill: '14:20 · 75 %', min: '62%', avg: '74%', max: '82%' }
+    };
+    function selectHistMetric(el, key) {
+      document.querySelectorAll('#histMetricChips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const d = metricData[key];
+      document.getElementById('histChartTitle').textContent = d.title;
+      document.getElementById('histPointPill').textContent = d.pill;
+      document.getElementById('statMin').textContent = d.min;
+      document.getElementById('statAvg').textContent = d.avg;
+      document.getElementById('statMax').textContent = d.max;
+    }
+  </script>
+</body>
+</html>

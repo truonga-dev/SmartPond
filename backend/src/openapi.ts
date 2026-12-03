@@ -16,15 +16,37 @@ const thresholds = {
 };
 export const openapi = {
   openapi: '3.0.3',
-  info: { title: 'SmartPond API', version: '0.1.0', description: 'Firebase ID token and per-pond owner/viewer authorization are required. Timestamps are epoch milliseconds. Aggregates use UTC.' },
+  info: { title: 'SmartPond API', version: '0.2.0', description: 'Firebase ID token and per-pond owner/viewer authorization are required. Timestamps are epoch milliseconds. Aggregates use UTC.' },
   components: { securitySchemes: { firebaseIdToken: { type: 'http', scheme: 'bearer', bearerFormat: 'Firebase ID token' } } },
   paths: {
     '/health': { get: { summary: 'Process health', responses: response } },
     '/api/v1/ponds': { get: operation('List accessible ponds') },
-    '/api/v1/ponds/{pondId}/info': { get: operation('Pond information', [pondId]) },
+    '/api/v1/ponds/{pondId}/info': {
+      get: operation('Pond information', [pondId]),
+      patch: operation('Update pond name or location (owner)', [pondId], {
+        type: 'object', additionalProperties: false,
+        properties: { name: { type: 'string' }, location: { type: 'string' } },
+      }),
+    },
     '/api/v1/ponds/{pondId}/latest': { get: operation('Latest device telemetry', [pondId]) },
     '/api/v1/ponds/{pondId}/history': { get: operation('History and UTC averages', [pondId, ...range, { in: 'query', name: 'interval', schema: { type: 'string', enum: ['raw', 'hour', 'day'], default: 'raw' } }]) },
-    '/api/v1/ponds/{pondId}/alerts': { get: operation('Alerts filtered by time and type', [pondId, ...range, { in: 'query', name: 'type', schema: { type: 'string' } }]) },
+    '/api/v1/ponds/{pondId}/alerts': {
+      get: operation('Alerts filtered by time and type', [pondId, ...range, { in: 'query', name: 'type', schema: { type: 'string' } }]),
+      delete: operation('Clear all alerts for pond (owner)', [pondId]),
+    },
+    '/api/v1/ponds/{pondId}/alerts/{alertId}': {
+      delete: operation('Delete a single alert (owner)', [pondId, { in: 'path', name: 'alertId', required: true, schema: { type: 'string' } }]),
+    },
+    '/api/v1/ponds/{pondId}/audit-logs': { get: operation('Recent operator audit logs', [pondId, { in: 'query', name: 'limit', schema: { type: 'integer', default: 30 } }]) },
+    '/api/v1/ponds/{pondId}/members': { get: operation('List pond members and roles', [pondId]) },
+    '/api/v1/ponds/{pondId}/schedule': {
+      get: operation('Read feeding schedule', [pondId]),
+      patch: operation('Update feeding schedule (owner)', [pondId], {
+        type: 'object', additionalProperties: false, required: ['enabled', 'times'],
+        properties: { enabled: { type: 'boolean' }, times: { type: 'array', items: { type: 'string', example: '07:00' } } },
+      }),
+    },
+    '/api/v1/ponds/{pondId}/push-test': { post: operation('Send test push notification to own registered devices', [pondId]) },
     '/api/v1/ponds/{pondId}/thresholds': {
       get: operation('Read thresholds', [pondId]),
       patch: operation('Update thresholds (owner)', [pondId], thresholds),

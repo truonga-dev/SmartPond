@@ -27,9 +27,20 @@ test('public health and missing routes return predictable JSON', async () => {
 });
 
 test('protected API requires a token without accessing Firebase', async () => {
-  const response = await fetch(`${base}/api/v1/ponds`);
-  assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { error: 'Missing Firebase ID token' });
+  for (const path of [
+    '/api/v1/ponds',
+    '/api/v1/ponds/pond01/audit-logs',
+    '/api/v1/ponds/pond01/schedule',
+    '/api/v1/ponds/pond01/members',
+  ]) {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: 'Missing Firebase ID token' });
+  }
+  const pushTest = await fetch(`${base}/api/v1/ponds/pond01/push-test`, { method: 'POST' });
+  assert.equal(pushTest.status, 401);
+  const clearAlerts = await fetch(`${base}/api/v1/ponds/pond01/alerts`, { method: 'DELETE' });
+  assert.equal(clearAlerts.status, 401);
 });
 
 test('invalid and oversized JSON return client errors', async () => {

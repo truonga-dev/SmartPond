@@ -1,17 +1,28 @@
-# SmartPond — Hệ thống giám sát trang trại thủy sản thông minh
+# SmartPond — Hệ thống giám sát trang trại thủy sản thông minh (v2.0)
 
-Hệ thống IoT + Backend API + Ứng dụng di động giúp giám sát thông số môi trường ao nuôi theo thời gian thực (**Nhiệt độ, pH, Oxy hòa tan DO, Độ đục, Mực nước**), điều khiển thiết bị từ xa (**Bơm, Oxy, Cho ăn**), thiết lập ngưỡng cảnh báo động và gửi **thông báo đẩy (Push Notifications)** về thiết bị Android.
+Hệ thống IoT + Backend API + Ứng dụng di động giúp giám sát thông số môi trường ao nuôi theo thời gian thực (**Nhiệt độ, pH, Oxy hòa tan DO, Độ đục, Mực nước**), điều khiển thiết bị từ xa (**Bơm, Quạt oxy, Máy cho ăn**), thiết lập ngưỡng cảnh báo động, theo dõi nhật ký thao tác (Audit Log) và gửi **thông báo đẩy FCM V1 (kể cả khi thoát hẳn app)** về thiết bị Android.
 
 ```mermaid
 flowchart LR
     ESP[ESP32 trên Wokwi] -->|latest, history, alerts| RTDB[Firebase Realtime Database]
-    RTDB -->|control, thresholds| ESP
+    RTDB -->|control, thresholds, schedule| ESP
     Auth[Firebase Auth] -->|ID Token| App[Mobile App - Expo SDK 58]
-    App -->|REST API + ID Token| API[Backend API - Node.js/Express]
-    API -->|Admin SDK| RTDB
-    RTDB -->|Cảnh báo mới| Worker[Push Worker]
-    Worker -->|Expo Push Service / FCM V1| App
+    App -->|REST API + ID Token| API[Backend API v0.2.0 - Express]
+    API -->|Admin SDK + Audit Log| RTDB
+    RTDB -->|Cảnh báo mới| Worker[Push Worker 2.5s]
+    Worker -->|Expo Push / FCM V1 High Priority| App
 ```
+
+## Tính năng nổi bật (SmartPond v2.0)
+
+- **Tổng quan trực quan**: Vòng tròn **Điểm sức khỏe ao nuôi (0–100)**, 4 thẻ chỉ số kèm **biểu đồ xu hướng mini (sparkline)**, thẻ **Bồn mực nước** trực quan và thanh báo động nhanh.
+- **Lịch sử & Phân tích**: **Biểu đồ đường tương tác** có vùng xanh an toàn, đường ngưỡng nét đứt trên/dưới, trục X/Y, thống kê Thấp nhất / Trung bình / Cao nhất (`1h raw`, `24h`, `7d`) và **Xuất báo cáo CSV**.
+- **Điều khiển thiết bị an toàn**: Chuyển chế độ `AUTO / MANUAL`, bật/tắt **Máy bơm**, **Quạt oxy**, gửi lệnh **Cho ăn ngay (Servo)**, tự động đối chiếu xác nhận thực thi từ ESP32 (timeout 30s) và ghi **Nhật ký thao tác (Audit Log)**.
+- **Cảnh báo Realtime & Push FCM V1**:
+  - Tự động đồng bộ mỗi **3.5 giây** trên toàn bộ tab, hiện **thanh thông báo đỏ nổi trong app** và badge số trên thanh điều hướng.
+  - Phân tách rõ **Đang diễn ra (Realtime từ cảm biến)** (kèm đồng hồ thực từng giây) và **Nhật ký cảnh báo (24 giờ)**, có bộ lọc 5 cảm biến, **khuyến nghị xử lý tiếng Việt**, xóa từng mục / xóa tất cả.
+  - **Thông báo đẩy FCM V1** (`priority: high`, kênh `MAX`) hoạt động **kể cả khi vuốt tắt hẳn app hoặc khóa màn hình**; bấm vào thông báo sẽ tự mở thẳng tab **Cảnh báo** (hỗ trợ cả cold-start).
+- **Cài đặt & Quản trị**: Chuyển **Chế độ Sáng / Tối (Dark Mode)** lưu bền vững, **Thử thông báo đẩy** trực tiếp, cài đặt **Lịch cho ăn tự động**, chỉnh **9 ngưỡng cảnh báo** (có kiểm tra hysteresis + Khôi phục mặc định), xem danh sách thành viên ao nuôi (`owner` / `viewer`).
 
 ---
 
@@ -20,10 +31,10 @@ flowchart LR
 ```text
 Seafood_Smart_app/
 ├── .github/workflows/ci.yml   # GitHub Actions CI/CD (typecheck, test, Docker build)
-├── backend/                   # Node.js 24 + Express + TypeScript + Firebase Admin + Push Worker
-├── mobile/                    # React Native + Expo SDK 58 + TypeScript + Firebase Auth
+├── backend/                   # Node.js 24 + Express + TypeScript + OpenAPI v0.2.0 + Push Worker
+├── mobile/                    # React Native + Expo SDK 58 + TypeScript + SmartPond v2 UI (6 màn hình)
 ├── firmware/                  # Mã nguồn ESP32 (chạy mô phỏng trên Wokwi)
-└── docs/                      # Tài liệu kiến trúc, kế hoạch giao diện và kiểm thử
+└── docs/                      # Tài liệu kiến trúc, kế hoạch giao diện và bản mẫu HTML v2
 ```
 
 ---
@@ -45,8 +56,8 @@ Seafood_Smart_app/
 
 ### Bước 1: Clone dự án
 ```bash
-git clone https://github.com/truonga-dev/Seafood_Smart.git
-cd Seafood_Smart
+git clone https://github.com/truonga-dev/SmartPond.git
+cd SmartPond
 ```
 
 ### Bước 2: Cài đặt & cấu hình Backend
@@ -176,7 +187,9 @@ npx expo start --dev-client --android
    cd /d E:\STUDY\LapTrinhDiDong2\Project\Seafood_Smart_app\backend
    node --input-type=module -e "import { database } from './dist/firebase.js'; await database.ref('ponds/pond01/alerts').push({ ts: Date.now(), temp: 36.5, ph: 7.2, do: 2.0, turbidity: 18, waterLevel: 75, types: ['Oxy hòa tan thấp', 'Nhiệt độ nước quá cao'], message: 'Cảnh báo: Nhiệt độ 36.5°C, DO thấp 2.0 mg/L' }); console.log('Da gui canh bao test'); process.exit(0);"
    ```
-4. Sau khoảng **5–10 giây**, kéo thanh trạng thái từ mép trên màn hình máy ảo Android xuống để xem thông báo **"Cảnh báo ao nuôi"**.
+4. Sau khoảng **2–3 giây**, app hiện thanh đỏ **"🔔 Cảnh báo mới"** và Android hiện thông báo **"SmartPond · Cảnh báo ao nuôi"**.
+5. **Thử khi thoát app**: vuốt đóng hẳn app trong màn hình đa nhiệm rồi bắn lại cảnh báo. Thông báo vẫn hiện, bấm vào sẽ mở thẳng tab **Cảnh báo**.
+6. Muốn kiểm tra nhanh mà không cần cảnh báo thật: vào **Cài đặt → Thử thông báo**.
 
 ---
 
@@ -184,7 +197,7 @@ npx expo start --dev-client --android
 
 ### Chạy kiểm tra cục bộ
 ```bash
-# Backend: kiểm tra TypeScript, build và chạy 11 test
+# Backend: kiểm tra TypeScript, build và chạy 13 test
 cd backend && npm run check && npm test
 
 # Mobile: kiểm tra TypeScript và chạy 3 unit test
@@ -213,6 +226,7 @@ Workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) tự động chạ
 
 ## 8. Tài liệu chi tiết
 
+* [Bản mẫu giao diện SmartPond v2 (HTML)](docs/design-preview-v2.html)
 * [Tài liệu phát triển hệ thống](docs/DEVELOPMENT.md)
 * [Kế hoạch giao diện & kiểm thử](docs/KE_HOACH_GIAO_DIEN.md)
 * [Tài liệu Backend](backend/README.md)

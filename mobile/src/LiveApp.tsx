@@ -1,91 +1,670 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth';
-import { auth, hasFirebaseConfig } from './firebase';
-import { api, Entry, hasApiConfig, Latest, Pond, pondPath, Thresholds } from './api';
-import { enableNotifications, removeNotificationRegistration } from './notifications';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, RefreshControl, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { auth } from './firebase';
+import { api, AuditLog, Entry, FeedingSchedule, Latest, Pond, PondMember, pondPath, PushTestResult, Thresholds } from './api';
+import { enableNotifications, removeNotificationRegistration, subscribeNotificationTap } from './notifications';
+import { AppTheme, DEFAULT_THRESHOLDS, evaluateMetricStatus, formatRelativeAge, getTheme, MetricKey, METRICS, TabId, ThemeMode } from './theme';
+import { FloatingDock, Pill, SmartPondLogo } from './components/UiKit';
+import { LoginScreen } from './screens/LoginScreen';
+import { OverviewScreen } from './screens/OverviewScreen';
+import { HistoryRange, HistoryScreen } from './screens/HistoryScreen';
+import { CommandStatus, ControlScreen } from './screens/ControlScreen';
+import { AlertsScreen } from './screens/AlertsScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 
-type Icon = React.ComponentProps<typeof Ionicons>['name'];
-type Tab = 'overview' | 'history' | 'control' | 'alerts' | 'settings';
-const teal = '#097c76', ink = '#18363b', muted = '#71878a';
-const tabs: { id: Tab; label: string; icon: Icon }[] = [
-  { id: 'overview', label: 'Tổng quan', icon: 'grid-outline' }, { id: 'history', label: 'Lịch sử', icon: 'bar-chart-outline' },
-  { id: 'control', label: 'Điều khiển', icon: 'options-outline' }, { id: 'alerts', label: 'Cảnh báo', icon: 'notifications-outline' },
-  { id: 'settings', label: 'Cài đặt', icon: 'settings-outline' },
-];
-const metrics: { key: keyof Latest; label: string; unit: string; icon: Icon; color: string }[] = [
-  { key: 'temp', label: 'Nhiệt độ', unit: '°C', icon: 'thermometer-outline', color: '#e68b57' },
-  { key: 'ph', label: 'Độ pH', unit: 'pH', icon: 'water-outline', color: '#4d9ee0' },
-  { key: 'do', label: 'Oxy hòa tan', unit: 'mg/L', icon: 'leaf-outline', color: '#38aa85' },
-  { key: 'turbidity', label: 'Độ đục', unit: 'NTU', icon: 'contrast-outline', color: '#b69555' },
-  { key: 'waterLevel', label: 'Mực nước', unit: '%', icon: 'analytics-outline', color: '#6b88d8' },
-];
-const thresholdLabels: Record<keyof Thresholds, string> = { tempMin: 'Nhiệt độ thấp nhất (°C)', tempMax: 'Nhiệt độ cao nhất (°C)', phMin: 'pH thấp nhất', phMax: 'pH cao nhất', doOn: 'Oxy bật quạt (mg/L)', doOff: 'Oxy tắt quạt (mg/L)', turbMax: 'Độ đục tối đa (NTU)', levelLow: 'Mực nước bật bơm (%)', levelHigh: 'Mực nước tắt bơm (%)' };
-const icon = (name: Icon, color = teal, size = 20) => <Ionicons name={name} color={color} size={size} />;
-function Card({ children }: { children: React.ReactNode }) { return <View style={s.card}>{children}</View>; }
-function Title({ title, subtitle }: { title: string; subtitle?: string }) { return <View style={s.section}><Text style={s.title}>{title}</Text>{subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}</View>; }
-function Row({ name, title, detail, children }: { name: Icon; title: string; detail: string; children?: React.ReactNode }) { return <View style={s.row}><View style={s.rowIcon}>{icon(name)}</View><View style={s.flex}><Text style={s.rowTitle}>{title}</Text><Text style={s.sub}>{detail}</Text></View>{children}</View>; }
-function Button({ title, onPress, disabled = false, secondary = false }: { title: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) { return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button, secondary && s.secondary, disabled && s.disabled]}><Text style={[s.buttonText, secondary && s.secondaryText]}>{title}</Text></TouchableOpacity>; }
-function errorText(error: unknown) { return error instanceof Error ? error.message : 'Không thể kết nối. Vui lòng thử lại.'; }
-function HistoryChart({ entries, metric }: { entries: Entry[]; metric: keyof Latest }) {
-  const values = entries.map(entry => entry[metric]).filter((value): value is number => typeof value === 'number' && Number.isFinite(value)).slice(-24);
-  if (!values.length) return null;
-  const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
-  return <><Text style={s.sub}>Diễn biến {values.length} số đo gần nhất · thang tự động</Text><View style={s.chart}>{values.map((value, index) => <View key={index} style={[s.bar, { height: `${Math.max(5, 12 + (value - min) / span * 88)}%` }]} />)}</View><Text style={s.sub}>Thấp nhất: {min} · Cao nhất: {max}</Text></>;
+const THEME_KEY = 'smartpond:theme';
+const DEFAULT_SCHEDULE: FeedingSchedule = { enabled: false, times: ['07:00', '11:30', '17:00'] };
+const ANDROID_TOP_INSET = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 28) : 0;
+const COMMAND_CONFIRM_TIMEOUT_MS = 30000;
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : 'Không thể kết nối. Vui lòng thử lại.';
 }
 
-function Login() {
-  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const login = async () => { setBusy(true); setError(''); try { await signInWithEmailAndPassword(auth, email.trim(), password); } catch { setError('Không đăng nhập được. Kiểm tra email, mật khẩu và cấu hình Firebase.'); } finally { setBusy(false); } };
-  return <View style={s.login}><View style={s.loginIcon}>{icon('fish', '#fff', 28)}</View><Text style={s.loginTitle}>SmartPond</Text><Text style={s.loginSub}>Đăng nhập để theo dõi ao nuôi của bạn</Text><Card>
-    {!hasFirebaseConfig || !hasApiConfig ? <Text style={s.warning}>Chưa cấu hình Firebase hoặc địa chỉ API. Xem mobile/README.md để thiết lập.</Text> : null}
-    <Text style={s.label}>Email</Text><TextInput style={s.input} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="Email tài khoản" />
-    <Text style={s.label}>Mật khẩu</Text><TextInput style={s.input} secureTextEntry value={password} onChangeText={setPassword} placeholder="Mật khẩu" />
-    {error ? <Text style={s.error}>{error}</Text> : null}<Button title={busy ? 'Đang đăng nhập...' : 'Đăng nhập'} onPress={() => void login()} disabled={busy || !email || !password || !hasFirebaseConfig || !hasApiConfig} />
-  </Card></View>;
-}
-
-function Dashboard({ user }: { user: User }) {
-  const [tab, setTab] = useState<Tab>('overview'), [ponds, setPonds] = useState<Pond[]>([]), [pondId, setPondId] = useState('');
-  const [latest, setLatest] = useState<Latest | null>(null), [thresholds, setThresholds] = useState<Thresholds | null>(null);
-  const [history, setHistory] = useState<Entry[]>([]), [alerts, setAlerts] = useState<Entry[]>([]), [alertsLoading, setAlertsLoading] = useState(false);
-  const [metric, setMetric] = useState<keyof Latest>('temp'), [hours, setHours] = useState(24);
-  const [error, setError] = useState(''), [message, setMessage] = useState(''), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true), [lastRead, setLastRead] = useState<number | null>(null);
+function Dashboard({
+  user,
+  theme,
+  themeMode,
+  onToggleTheme,
+}: {
+  user: User;
+  theme: AppTheme;
+  themeMode: ThemeMode;
+  onToggleTheme: () => void;
+}) {
+  const [tab, setTab] = useState<TabId>('overview');
+  const [ponds, setPonds] = useState<Pond[]>([]);
+  const [pondId, setPondId] = useState('');
+  const [latest, setLatest] = useState<Latest | null>(null);
+  const [thresholds, setThresholds] = useState<Thresholds | null>(null);
   const [edit, setEdit] = useState<Record<string, string>>({});
-  const [pushMessage, setPushMessage] = useState('Chưa kiểm tra đăng ký trên thiết bị này.'), [pushBusy, setPushBusy] = useState(false);
-  const enablePush = async () => { setPushBusy(true); try { await enableNotifications(user); setPushMessage('Đã đăng ký thiết bị. Cần thử cảnh báo thực tế để xác nhận nhận được.'); } catch (e) { setPushMessage(errorText(e)); } finally { setPushBusy(false); } };
-  const logout = async () => { setPushBusy(true); try { await removeNotificationRegistration(user); await signOut(auth); } catch (e) { setPushMessage(`Không thể đăng xuất an toàn: ${errorText(e)}. Hãy kiểm tra mạng và thử lại.`); setTab('settings'); } finally { setPushBusy(false); } };
-  const pond = ponds.find(p => p.pondId === pondId), owner = pond?.role === 'owner';
-  useEffect(() => { let active = true; setLoading(true); api<{ ponds: Pond[] }>(user, '/ponds').then(result => { if (active) { setPonds(result.ponds); setPondId(result.ponds[0]?.pondId || ''); setError(''); } }).catch(e => { if (active) setError(errorText(e)); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [user]);
-  useEffect(() => { if (!pondId) return; let active = true, inFlight = false; setLatest(null); setLastRead(null); setError('');
-    const refresh = async () => { if (inFlight) return; inFlight = true; try { const result = await api<{ latest: Latest | null }>(user, `${pondPath(pondId)}/latest`); if (active) { setLatest(result.latest); setLastRead(Date.now()); setError(''); } } catch (e) { if (active) setError(`Không cập nhật được dữ liệu: ${errorText(e)}`); } finally { inFlight = false; } };
-    void refresh(); const timer = setInterval(refresh, 5000); return () => { active = false; clearInterval(timer); };
-  }, [user, pondId]);
-  const loadThresholds = useCallback(async () => { if (!pondId) return; const result = await api<{ thresholds: Thresholds | null }>(user, `${pondPath(pondId)}/thresholds`); setThresholds(result.thresholds); setEdit(result.thresholds ? Object.fromEntries(Object.entries(result.thresholds).map(([k,v]) => [k,String(v)])) : {}); }, [pondId, user]);
-  useEffect(() => { if (!pondId) return; let active = true, inFlight = false; const run = async () => { if (inFlight) return; inFlight = true; try {
-    const end = Date.now(), range = `from=${end - (tab === 'alerts' ? 24 : hours) * 3600000}&to=${end}`;
-    if (tab === 'history') { const r = await api<{ entries: Entry[] }>(user, `${pondPath(pondId)}/history?${range}&interval=raw`); if (active) setHistory(r.entries); }
-    if (tab === 'alerts') { const r = await api<{ alerts: Entry[] }>(user, `${pondPath(pondId)}/alerts?${range}`); if (active) { setAlerts(r.alerts); setMessage(''); } }
-    if (tab === 'settings') { const r = await api<{ thresholds: Thresholds | null }>(user, `${pondPath(pondId)}/thresholds`); if (active) { setThresholds(r.thresholds); setEdit(r.thresholds ? Object.fromEntries(Object.entries(r.thresholds).map(([k,v]) => [k,String(v)])) : {}); } }
-  } catch (e) { if (active) setMessage(errorText(e)); } finally { if (active && tab === 'alerts') setAlertsLoading(false); inFlight = false; } }; setHistory([]); setAlerts([]); setMessage(''); if (tab === 'alerts') setAlertsLoading(true); void run(); const timer = tab === 'alerts' ? setInterval(run, 5000) : undefined; return () => { active = false; if (timer) clearInterval(timer); }; }, [user, pondId, tab, hours]);
-  const send = async (body: Record<string, unknown>) => { if (!pondId || !owner || busy) return; if (error || !latest?.ts || Date.now() - latest.ts > 60000 || latest.ts - Date.now() > 30000) { setMessage('Không gửi lệnh vì dữ liệu thiết bị quá cũ hoặc chưa xác định. Kiểm tra kết nối và giờ điện thoại.'); return; } setBusy(true); setMessage(''); try { await api(user, `${pondPath(pondId)}/control`, { method: 'PATCH', body }); setMessage('Đã gửi lệnh. Chờ ESP32 xử lý và cập nhật trạng thái; việc thực thi chưa được xác nhận.'); } catch (e) { setMessage(`Gửi lệnh thất bại: ${errorText(e)}`); } finally { setBusy(false); } };
-  const confirmSend = (description: string, body: Record<string, unknown>) => { if (Platform.OS === 'web') { if (globalThis.confirm(description)) void send(body); } else Alert.alert('Xác nhận điều khiển', description, [{ text: 'Hủy', style: 'cancel' }, { text: 'Gửi lệnh', onPress: () => void send(body) }]); };
-  const saveThresholds = async () => { if (!pondId || !owner || busy || !thresholds) return; const next: Record<string, number> = {}; for (const key of Object.keys(thresholdLabels)) { const raw = edit[key]?.trim(); if (!raw || !Number.isFinite(Number(raw))) { setMessage('Vui lòng nhập số hợp lệ cho tất cả ngưỡng.'); return; } next[key] = Number(raw); }
-    setBusy(true); setMessage(''); try { await api(user, `${pondPath(pondId)}/thresholds`, { method: 'PATCH', body: next }); await loadThresholds(); setMessage('Đã lưu ngưỡng. ESP32 có thể cần khoảng 60 giây để đọc lại.'); } catch (e) { setMessage(`Không lưu được ngưỡng: ${errorText(e)}`); } finally { setBusy(false); } };
-  const sampleTime = typeof latest?.ts === 'number' ? new Date(latest.ts).toLocaleString('vi-VN') : 'Chưa có';
-  const connection = error ? 'Không rõ kết nối' : latest?.ts ? 'Xem thời gian cập nhật' : 'Chưa có số liệu';
-  const timeRange = [1, 24, 168];
-  return <SafeAreaView style={s.root}><StatusBar barStyle="dark-content" /><View style={s.header}><View style={s.brandIcon}>{icon('fish', '#fff')}</View><View style={s.flex}><Text style={s.brand}>SMARTPOND</Text><Text style={s.sub}>Trang trại thủy sản thông minh</Text></View><TouchableOpacity disabled={pushBusy} onPress={() => void logout()}>{icon('log-out-outline')}</TouchableOpacity></View>
-  <ScrollView style={s.content} contentContainerStyle={s.contentInner}>{loading ? <ActivityIndicator color={teal} /> : null}{error ? <Text style={s.errorBox}>{error}</Text> : null}{!loading && !ponds.length && !error ? <Text style={s.warning}>Tài khoản chưa được cấp quyền vào ao nào.</Text> : null}
-  {ponds.length > 1 ? <ScrollView horizontal contentContainerStyle={s.chips}>{ponds.map(p => <TouchableOpacity key={p.pondId} onPress={() => setPondId(p.pondId)} style={[s.chip, pondId === p.pondId && s.chipActive]}><Text style={[s.chipText, pondId === p.pondId && s.white]}>{p.info?.name || p.pondId}</Text></TouchableOpacity>)}</ScrollView> : null}
-  {pondId && tab === 'overview' ? <><View style={s.hero}><Text style={s.heroSmall}>TỔNG QUAN AO NUÔI</Text><Text style={s.heroTitle}>{pond?.info?.name || pondId}</Text><Text style={s.heroSub}>{pond?.info?.location || 'Ao nuôi'}</Text><View style={s.heroDivider}/><Text style={s.heroSub}>{connection}</Text><Text style={s.heroStatus}>Dữ liệu thiết bị: {sampleTime}</Text></View><Title title="Chất lượng nước" subtitle="Số liệu từ thiết bị · cập nhật mỗi 5 giây" /><View style={s.grid}>{metrics.map(m => <View key={m.key} style={s.metric}><View style={[s.metricIcon,{backgroundColor:`${m.color}18`}]}>{icon(m.icon,m.color)}</View><Text style={s.metricLabel}>{m.label}</Text><Text style={s.metricValue}>{typeof latest?.[m.key] === 'number' ? String(latest[m.key]) : '--'} <Text style={s.unit}>{m.unit}</Text></Text></View>)}</View><Title title="Thiết bị" /><Card><Row name="water-outline" title="Máy bơm nước" detail={latest?.pump == null ? 'Chưa có dữ liệu' : latest.pump ? 'Đang bật' : 'Đang tắt'} /><View style={s.separator}/><Row name="sync-outline" title="Quạt sục oxy" detail={latest?.aerator == null ? 'Chưa có dữ liệu' : latest.aerator ? 'Đang bật' : 'Đang tắt'} /></Card><Title title="Cảnh báo hiện tại"/><Card><Text style={s.rowTitle}>{Array.isArray(latest?.alerts) && latest.alerts.length ? latest.alerts.join(' · ') : latest?.status === 'ok' ? 'Các chỉ số bình thường' : latest?.status === 'warning' ? 'Thiết bị báo cảnh báo' : 'Chưa có thông tin'}</Text></Card></> : null}
-  {pondId && tab === 'history' ? <><Title title="Lịch sử môi trường" subtitle="Dữ liệu được đọc từ Firebase qua backend"/>{message ? <Text style={s.errorBox}>{message}</Text> : null}<ScrollView horizontal contentContainerStyle={s.chips}>{metrics.map(m => <TouchableOpacity key={m.key} style={[s.chip,metric === m.key && s.chipActive]} onPress={() => setMetric(m.key)}><Text style={[s.chipText,metric === m.key && s.white]}>{m.label}</Text></TouchableOpacity>)}</ScrollView><View style={s.chips}>{timeRange.map(h => <TouchableOpacity key={h} style={[s.chip,hours === h && s.chipActive]} onPress={() => setHours(h)}><Text style={[s.chipText,hours === h && s.white]}>{h === 1 ? '1 giờ' : h === 24 ? '24 giờ' : '7 ngày'}</Text></TouchableOpacity>)}</View><Card>{history.length ? <><HistoryChart entries={history} metric={metric}/>{history.slice(-25).reverse().map(item => <View key={item.id} style={s.listRow}><Text style={s.sub}>{new Date(item.ts).toLocaleString('vi-VN')}</Text><Text style={s.rowTitle}>{typeof item[metric] === 'number' ? String(item[metric]) : '--'} {metrics.find(m => m.key === metric)?.unit}</Text></View>)}</> : <Text style={s.sub}>Chưa có dữ liệu trong khoảng thời gian này.</Text>}</Card></> : null}
-  {pondId && tab === 'alerts' ? <><Title title="Cảnh báo" subtitle="Các sự kiện trong 24 giờ · cập nhật mỗi 5 giây"/>{message ? <Text style={s.errorBox}>{message}</Text> : null}<Card>{alerts.length ? alerts.map(item => <View key={item.id} style={s.listRow}><View style={s.flex}><Text style={s.rowTitle}>{item.message || 'Cảnh báo ao nuôi'}</Text><Text style={s.sub}>{new Date(item.ts).toLocaleString('vi-VN')}</Text></View></View>) : <Text style={s.sub}>{alertsLoading ? 'Đang tải cảnh báo...' : message ? 'Không thể xác định cảnh báo; vui lòng kiểm tra kết nối.' : 'Không có cảnh báo trong khoảng đã chọn.'}</Text>}</Card></> : null}
-  {pondId && tab === 'control' ? <><Title title="Điều khiển thiết bị" subtitle={owner ? 'Lệnh được gửi tới ESP32 qua backend' : 'Tài khoản xem: chỉ có thể theo dõi'} />{message ? <Text style={s.warning}>{message}</Text> : null}<Card><Row name="sparkles-outline" title="Chế độ hoạt động" detail={latest?.mode === 'manual' ? 'Thủ công' : latest?.mode === 'auto' ? 'Tự động' : 'Chưa có dữ liệu'} /><View style={s.buttonRow}><Button title="Tự động" secondary disabled={!owner || busy || !latest} onPress={() => confirmSend('Chuyển sang chế độ tự động?', { mode: 'auto' })}/><Button title="Thủ công" secondary disabled={!owner || busy || !latest} onPress={() => confirmSend('Chuyển sang chế độ thủ công?', { mode: 'manual' })}/></View></Card><Title title="Thiết bị trong ao"/><Card><Row name="water-outline" title="Máy bơm" detail={latest?.pump == null ? 'Chưa có dữ liệu' : latest.pump ? 'Đang bật' : 'Đang tắt'} /><Button title={latest?.pump ? 'Gửi lệnh tắt bơm' : 'Gửi lệnh bật bơm'} secondary disabled={!owner || busy || latest?.mode !== 'manual' || latest?.pump == null} onPress={() => confirmSend('Gửi lệnh điều khiển máy bơm?', { pump: !latest?.pump })}/><View style={s.separator}/><Row name="sync-outline" title="Quạt sục oxy" detail={latest?.aerator == null ? 'Chưa có dữ liệu' : latest.aerator ? 'Đang bật' : 'Đang tắt'} /><Button title={latest?.aerator ? 'Gửi lệnh tắt quạt' : 'Gửi lệnh bật quạt'} secondary disabled={!owner || busy || latest?.mode !== 'manual' || latest?.aerator == null} onPress={() => confirmSend('Gửi lệnh điều khiển quạt sục oxy?', { aerator: !latest?.aerator })}/><Text style={s.sub}>Bơm và quạt chỉ điều khiển được ở chế độ thủ công.</Text></Card><Title title="Cho ăn"/><Card><Row name="restaurant-outline" title="Máy cho ăn" detail={`Số lần thiết bị ghi nhận: ${latest?.feedCount ?? '--'}`}/><Button title="Gửi lệnh cho ăn" disabled={!owner || busy || !latest} onPress={() => confirmSend('Gửi lệnh cho ăn? ESP32 có thể từ chối nếu oxy quá thấp.', { feedNow: true })}/></Card></> : null}
-  {pondId && tab === 'settings' ? <><Title title="Cài đặt" subtitle={`${user.email || 'Tài khoản'} · ${owner ? 'Chủ ao' : 'Người xem'}`}/>{message ? <Text style={s.warning}>{message}</Text> : null}<Card><Row name="hardware-chip-outline" title="Thiết bị ESP32" detail={`Firmware: ${pond?.info?.firmware || '--'} · RSSI: ${latest?.rssi ?? '--'}`}/><Text style={s.sub}>Cập nhật API lần cuối: {lastRead ? new Date(lastRead).toLocaleTimeString('vi-VN') : '--'}</Text></Card><Title title="Thông báo đẩy" subtitle="Nhận cảnh báo trên điện thoại"/><Card><Row name="notifications-outline" title="Đăng ký thiết bị" detail={pushMessage}/><Button title={pushBusy ? 'Đang xử lý...' : 'Bật thông báo'} disabled={pushBusy} onPress={() => void enablePush()}/></Card><Title title="Ngưỡng cảnh báo" subtitle={owner ? 'Chỉnh sửa và lưu ngưỡng cho ao' : 'Chỉ xem'}/><Card>{thresholds ? Object.entries(thresholdLabels).map(([key,label]) => <View key={key}><Text style={s.label}>{label}</Text><TextInput style={s.input} editable={owner && !busy} keyboardType="decimal-pad" value={edit[key] || ''} onChangeText={value => setEdit(current => ({ ...current, [key]: value }))}/></View>) : <Text style={s.sub}>Chưa có ngưỡng từ thiết bị.</Text>}{owner && thresholds ? <Button title="Lưu ngưỡng" disabled={busy} onPress={() => void saveThresholds()}/> : null}</Card><Button title="Đăng xuất" secondary disabled={pushBusy} onPress={() => void logout()}/></> : null}
-  </ScrollView><View style={s.nav}>{tabs.map(t => <TouchableOpacity key={t.id} onPress={() => setTab(t.id)} style={s.navItem} accessibilityRole="button" accessibilityLabel={t.label}>{icon(t.icon,tab === t.id ? teal : '#95a7a7',21)}<Text numberOfLines={1} style={[s.navText,tab === t.id && s.navActive]}>{t.label}</Text></TouchableOpacity>)}</View></SafeAreaView>;
-}
-export default function LiveApp() { const [user, setUser] = useState<User | null>(null), [ready, setReady] = useState(false); useEffect(() => onAuthStateChanged(auth, value => { setUser(value); setReady(true); }), []); if (!ready) return <View style={s.login}><ActivityIndicator color={teal}/></View>; return user ? <Dashboard user={user}/> : <Login/>; }
-const s = StyleSheet.create({ root:{flex:1,backgroundColor:'#f5f9f7'},flex:{flex:1},header:{height:74,paddingHorizontal:20,flexDirection:'row',alignItems:'center',gap:11,backgroundColor:'#fff'},brandIcon:{width:41,height:41,borderRadius:14,alignItems:'center',justifyContent:'center',backgroundColor:teal},brand:{fontSize:13,fontWeight:'800',letterSpacing:1,color:ink},content:{flex:1},contentInner:{padding:20,paddingBottom:32},section:{marginTop:23,marginBottom:13},title:{fontSize:17,fontWeight:'800',color:ink},subtitle:{fontSize:12,color:muted,marginTop:4},sub:{fontSize:12,color:muted,marginTop:5,lineHeight:18},card:{backgroundColor:'#fff',borderRadius:18,padding:16,borderWidth:1,borderColor:'#e9f0ed'},row:{flexDirection:'row',alignItems:'center',gap:12},rowIcon:{width:40,height:40,borderRadius:13,backgroundColor:'#e4f5ed',alignItems:'center',justifyContent:'center'},rowTitle:{fontSize:14,fontWeight:'700',color:ink},separator:{height:1,backgroundColor:'#e6efed',marginVertical:15},hero:{backgroundColor:'#102e36',borderRadius:22,padding:21},heroSmall:{color:'#9ec7bf',fontSize:10,fontWeight:'800',letterSpacing:1},heroTitle:{color:'#fff',fontSize:24,fontWeight:'800',marginTop:8},heroSub:{color:'#b9d8d0',fontSize:12,marginTop:7},heroStatus:{color:'#d7f4e4',fontWeight:'700',fontSize:13,marginTop:6},heroDivider:{height:1,backgroundColor:'#42635f',marginVertical:17},grid:{flexDirection:'row',flexWrap:'wrap',gap:10},metric:{width:'48%',flexGrow:1,minWidth:140,backgroundColor:'#fff',borderRadius:18,padding:16,borderWidth:1,borderColor:'#e9f0ed'},metricIcon:{width:37,height:37,borderRadius:12,alignItems:'center',justifyContent:'center'},metricLabel:{fontSize:12,color:muted,marginTop:16},metricValue:{fontSize:24,fontWeight:'800',color:ink,marginTop:5},unit:{fontSize:12,fontWeight:'600',color:muted},nav:{height:72,flexDirection:'row',backgroundColor:'#fff',borderTopWidth:1,borderColor:'#e6efed',paddingHorizontal:5,paddingTop:9},navItem:{flex:1,alignItems:'center',gap:5},navText:{fontSize:9,color:'#95a7a7',fontWeight:'600'},navActive:{color:teal,fontWeight:'800'},login:{flex:1,justifyContent:'center',padding:24,backgroundColor:'#f5f9f7'},loginIcon:{width:56,height:56,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:teal,alignSelf:'center'},loginTitle:{fontSize:25,fontWeight:'800',color:ink,textAlign:'center',marginTop:15},loginSub:{fontSize:13,color:muted,textAlign:'center',marginTop:6,marginBottom:25},label:{fontSize:12,color:ink,fontWeight:'700',marginTop:12,marginBottom:6},input:{borderWidth:1,borderColor:'#dce9e5',borderRadius:11,paddingHorizontal:12,paddingVertical:10,color:ink,backgroundColor:'#fff'},button:{backgroundColor:teal,borderRadius:11,padding:13,alignItems:'center',marginTop:14},buttonText:{color:'#fff',fontWeight:'800',fontSize:13},secondary:{backgroundColor:'#e4f5ed'},secondaryText:{color:teal},disabled:{opacity:0.4},buttonRow:{flexDirection:'row',gap:8},warning:{backgroundColor:'#fff3df',padding:13,borderRadius:12,color:'#986426',fontSize:12,lineHeight:18,marginBottom:12},error:{color:'#b44336',fontSize:12,marginTop:10},errorBox:{backgroundColor:'#fff0ec',color:'#a43c2f',padding:12,borderRadius:12,marginBottom:12},chips:{flexDirection:'row',gap:8,paddingBottom:12},chip:{borderRadius:18,backgroundColor:'#fff',paddingHorizontal:14,paddingVertical:9,borderWidth:1,borderColor:'#e6efed'},chipActive:{backgroundColor:teal,borderColor:teal},chipText:{fontSize:12,color:muted,fontWeight:'700'},white:{color:'#fff'},listRow:{flexDirection:'row',justifyContent:'space-between',paddingVertical:12,borderBottomWidth:1,borderColor:'#e6efed'},chart:{height:120,flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',marginTop:16,borderBottomWidth:1,borderColor:'#e6efed'},bar:{flex:1,maxWidth:15,marginHorizontal:2,backgroundColor:teal,borderTopLeftRadius:4,borderTopRightRadius:4} });
+  const [recentHistory, setRecentHistory] = useState<Entry[]>([]);
+  const [history, setHistory] = useState<Entry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [metric, setMetric] = useState<MetricKey>('temp');
+  const [range, setRange] = useState<HistoryRange>('24h');
+  const [alerts, setAlerts] = useState<Entry[]>([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [schedule, setSchedule] = useState<FeedingSchedule>(DEFAULT_SCHEDULE);
+  const [members, setMembers] = useState<PondMember[]>([]);
 
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [lastRead, setLastRead] = useState<number | null>(null);
+  const [pushMessage, setPushMessage] = useState('Chưa kiểm tra đăng ký trên thiết bị này.');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [commandStatus, setCommandStatus] = useState<CommandStatus>({ state: 'idle', text: '' });
+  const [liveAlertBanner, setLiveAlertBanner] = useState<string>('');
+  const pendingExpectRef = useRef<{ expect: Partial<Latest>; sentAt: number } | null>(null);
+  const seenAlertIdsRef = useRef<Set<string> | null>(null);
+
+  const pond = ponds.find(p => p.pondId === pondId);
+  const owner = pond?.role === 'owner';
+  const stale = Boolean(error || !latest?.ts || Date.now() - latest.ts > 60000 || latest.ts - Date.now() > 30000);
+  const conn = error ? { online: false, text: 'Lỗi API' } : formatRelativeAge(latest?.ts);
+
+  // Deep-link push notification tap -> Alerts tab
+  useEffect(() => subscribeNotificationTap(() => setTab('alerts')), []);
+
+  // Load accessible ponds
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    api<{ ponds: Pond[] }>(user, '/ponds')
+      .then(res => {
+        if (!active) return;
+        setPonds(res.ponds);
+        setPondId(res.ponds[0]?.pondId || '');
+        setError('');
+      })
+      .catch(e => {
+        if (active) setError(errorText(e));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [user]);
+
+  const loadThresholds = useCallback(async () => {
+    if (!pondId) return;
+    const res = await api<{ thresholds: Thresholds | null }>(user, `${pondPath(pondId)}/thresholds`);
+    setThresholds(res.thresholds);
+    setEdit(res.thresholds ? Object.fromEntries(Object.entries(res.thresholds).map(([k, v]) => [k, String(v)])) : {});
+  }, [pondId, user]);
+
+  const fetchAlertsRealtime = useCallback(async (showSpinner = false) => {
+    if (!pondId) return;
+    if (showSpinner) setAlertsLoading(true);
+    try {
+      const now = Date.now();
+      // Add +10m future buffer so Android emulator / device clock skew never hides brand-new alerts.
+      const res = await api<{ alerts: Entry[] }>(
+        user,
+        `${pondPath(pondId)}/alerts?from=${now - 24 * 3600000}&to=${now + 10 * 60000}`,
+      );
+      setAlerts(res.alerts);
+      const ids = new Set(res.alerts.map(a => a.id || String(a.ts)));
+      if (seenAlertIdsRef.current === null) {
+        seenAlertIdsRef.current = ids;
+      } else {
+        const newest = res.alerts.find(a => !seenAlertIdsRef.current?.has(a.id || String(a.ts)));
+        if (newest) {
+          const text =
+            (Array.isArray(newest.types) && newest.types.length ? newest.types.map(String).join(', ') : '') ||
+            (typeof newest.message === 'string' && newest.message) ||
+            'Phát hiện cảnh báo mới từ ao nuôi!';
+          const tsText = new Date(newest.ts || Date.now()).toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+          setLiveAlertBanner(`${tsText} · ${text}`);
+        }
+        seenAlertIdsRef.current = ids;
+      }
+    } catch {
+      /* handled by manual tab refresh if needed */
+    } finally {
+      if (showSpinner) setAlertsLoading(false);
+    }
+  }, [pondId, user]);
+
+  const loadExtras = useCallback(async () => {
+    if (!pondId) return;
+    const end = Date.now();
+    await Promise.allSettled([
+      loadThresholds(),
+      api<{ entries: Entry[] }>(user, `${pondPath(pondId)}/history?from=${end - 3600000}&to=${end + 10 * 60000}&interval=raw`)
+        .then(r => setRecentHistory(r.entries)),
+      fetchAlertsRealtime(false),
+      api<{ logs: AuditLog[] }>(user, `${pondPath(pondId)}/audit-logs?limit=20`)
+        .then(r => setAuditLogs(r.logs)),
+      api<{ schedule: FeedingSchedule }>(user, `${pondPath(pondId)}/schedule`)
+        .then(r => setSchedule(r.schedule)),
+      api<{ members: PondMember[] }>(user, `${pondPath(pondId)}/members`)
+        .then(r => setMembers(r.members)),
+    ]);
+  }, [fetchAlertsRealtime, loadThresholds, pondId, user]);
+
+  // Poll latest telemetry & alerts every 3.5s across all tabs for realtime updates
+  useEffect(() => {
+    if (!pondId) return;
+    let active = true;
+    let inFlight = false;
+    seenAlertIdsRef.current = null;
+    setLatest(null);
+    setLastRead(null);
+    setError('');
+    void loadExtras();
+
+    const refreshRealtime = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const res = await api<{ latest: Latest | null }>(user, `${pondPath(pondId)}/latest`);
+        if (!active) return;
+        setLatest(res.latest);
+        setLastRead(Date.now());
+        setError('');
+
+        const pending = pendingExpectRef.current;
+        if (pending && res.latest) {
+          const matched = Object.entries(pending.expect).every(([k, v]) => (res.latest as Record<string, unknown>)[k] === v);
+          if (matched) {
+            pendingExpectRef.current = null;
+            setCommandStatus({ state: 'confirmed', text: 'ESP32 đã xác nhận thực thi lệnh thành công.' });
+          } else if (Date.now() - pending.sentAt > COMMAND_CONFIRM_TIMEOUT_MS) {
+            pendingExpectRef.current = null;
+            setCommandStatus({ state: 'error', text: 'Đã gửi lệnh nhưng quá 30s chưa thấy ESP32 cập nhật lại.' });
+          }
+        }
+        await fetchAlertsRealtime(false);
+      } catch (e) {
+        if (active) setError(`Không cập nhật được dữ liệu: ${errorText(e)}`);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void refreshRealtime();
+    const timer = setInterval(refreshRealtime, 3500);
+    return () => { active = false; clearInterval(timer); };
+  }, [fetchAlertsRealtime, loadExtras, pondId, user]);
+
+  // Load tab-specific data
+  const loadTabData = useCallback(async () => {
+    if (!pondId) return;
+    const end = Date.now();
+    if (tab === 'history') {
+      setHistoryLoading(true);
+      setMessage('');
+      try {
+        const hours = range === '1h' ? 1 : range === '24h' ? 24 : 168;
+        const interval = range === '1h' ? 'raw' : range === '24h' ? 'hour' : 'day';
+        const res = await api<{ entries: Entry[] }>(
+          user,
+          `${pondPath(pondId)}/history?from=${end - hours * 3600000}&to=${end + 10 * 60000}&interval=${interval}`,
+        );
+        setHistory(res.entries);
+      } catch (e) {
+        setMessage(errorText(e));
+      } finally {
+        setHistoryLoading(false);
+      }
+    } else if (tab === 'alerts') {
+      setMessage('');
+      await fetchAlertsRealtime(true);
+    } else if (tab === 'control') {
+      try {
+        const [logsRes, schRes] = await Promise.all([
+          api<{ logs: AuditLog[] }>(user, `${pondPath(pondId)}/audit-logs?limit=20`),
+          api<{ schedule: FeedingSchedule }>(user, `${pondPath(pondId)}/schedule`),
+        ]);
+        setAuditLogs(logsRes.logs);
+        setSchedule(schRes.schedule);
+      } catch { /* non-blocking */ }
+    } else if (tab === 'settings') {
+      try {
+        await Promise.all([
+          loadThresholds(),
+          api<{ schedule: FeedingSchedule }>(user, `${pondPath(pondId)}/schedule`).then(r => setSchedule(r.schedule)),
+          api<{ members: PondMember[] }>(user, `${pondPath(pondId)}/members`).then(r => setMembers(r.members)),
+        ]);
+      } catch (e) {
+        setMessage(errorText(e));
+      }
+    }
+  }, [loadThresholds, pondId, range, tab, user]);
+
+  useEffect(() => {
+    setMessage('');
+    if (tab === 'alerts') setLiveAlertBanner('');
+    void loadTabData();
+  }, [loadTabData, tab]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([loadExtras(), loadTabData()]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // Control commands
+  const sendCommand = async (body: Record<string, unknown>, expect?: Partial<Latest>) => {
+    if (!pondId || !owner || busy) return;
+    if (stale) {
+      setCommandStatus({ state: 'error', text: 'Không gửi lệnh vì dữ liệu thiết bị quá cũ (> 60s).' });
+      return;
+    }
+    setBusy(true);
+    setCommandStatus({ state: 'waiting', text: 'Đang gửi lệnh tới backend...' });
+    try {
+      await api(user, `${pondPath(pondId)}/control`, { method: 'PATCH', body });
+      if (expect) {
+        pendingExpectRef.current = { expect, sentAt: Date.now() };
+        setCommandStatus({ state: 'waiting', text: 'Đã lưu lệnh — đang chờ ESP32 xác nhận thực thi...' });
+      } else {
+        setCommandStatus({ state: 'confirmed', text: 'Đã gửi lệnh cho ăn tới ESP32.' });
+      }
+      api<{ logs: AuditLog[] }>(user, `${pondPath(pondId)}/audit-logs?limit=20`).then(r => setAuditLogs(r.logs)).catch(() => {});
+    } catch (e) {
+      setCommandStatus({ state: 'error', text: `Gửi lệnh thất bại: ${errorText(e)}` });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmSend = (description: string, body: Record<string, unknown>, expect?: Partial<Latest>) => {
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm(description)) void sendCommand(body, expect);
+    } else {
+      Alert.alert('Xác nhận điều khiển', description, [
+        { text: 'Hủy', style: 'cancel' },
+        { text: 'Gửi lệnh', onPress: () => void sendCommand(body, expect) },
+      ]);
+    }
+  };
+
+  // Push notifications
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    try {
+      await enableNotifications(user);
+      setPushMessage('● Đã đăng ký thiết bị (FCM V1). Bấm "Thử thông báo" để kiểm tra ngay.');
+    } catch (e) {
+      setPushMessage(errorText(e));
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleTestPush = async () => {
+    if (!pondId) return;
+    setPushBusy(true);
+    try {
+      const res = await api<PushTestResult>(user, `${pondPath(pondId)}/push-test`, { method: 'POST' });
+      if (res.accepted > 0) {
+        setPushMessage(`✓ Đã gửi thử thông báo thành công (${res.accepted}/${res.sent} thiết bị).`);
+      } else {
+        setPushMessage(`Không gửi được thông báo thử: ${res.errors.join(', ') || 'Chưa rõ lỗi'}`);
+      }
+    } catch (e) {
+      setPushMessage(errorText(e));
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  // Schedule & Thresholds
+  const handleSaveSchedule = async (next: { enabled: boolean; times: string[] }) => {
+    if (!pondId || !owner || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const res = await api<{ schedule: FeedingSchedule }>(user, `${pondPath(pondId)}/schedule`, { method: 'PATCH', body: next });
+      setSchedule(res.schedule);
+      setMessage('Đã lưu lịch cho ăn tự động.');
+    } catch (e) {
+      setMessage(`Không lưu được lịch cho ăn: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveThresholds = async () => {
+    if (!pondId || !owner || busy || !thresholds) return;
+    const keys: Array<keyof Thresholds> = ['tempMin', 'tempMax', 'phMin', 'phMax', 'doOn', 'doOff', 'turbMax', 'levelLow', 'levelHigh'];
+    const next: Record<string, number> = {};
+    for (const k of keys) {
+      const raw = edit[k]?.trim();
+      if (!raw || !Number.isFinite(Number(raw))) {
+        setMessage('Vui lòng nhập số hợp lệ cho đủ 9 ngưỡng.');
+        return;
+      }
+      next[k] = Number(raw);
+    }
+    setBusy(true);
+    setMessage('');
+    try {
+      await api(user, `${pondPath(pondId)}/thresholds`, { method: 'PATCH', body: next });
+      await loadThresholds();
+      setMessage('Đã lưu ngưỡng cảnh báo. ESP32 sẽ tự động đồng bộ.');
+    } catch (e) {
+      setMessage(`Không lưu được ngưỡng: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetDefaults = () => {
+    setEdit(Object.fromEntries(Object.entries(DEFAULT_THRESHOLDS).map(([k, v]) => [k, String(v)])));
+    setMessage('Đã điền ngưỡng mặc định — bấm "Lưu cấu hình ngưỡng" để áp dụng.');
+  };
+
+  const handleDeleteAlert = async (alertId: string) => {
+    if (!pondId || !owner || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await api(user, `${pondPath(pondId)}/alerts/${encodeURIComponent(alertId)}`, { method: 'DELETE' });
+      setAlerts(cur => cur.filter(a => a.id !== alertId));
+    } catch (e) {
+      setMessage(`Không xóa được cảnh báo: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearAllAlerts = async () => {
+    if (!pondId || !owner || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await api(user, `${pondPath(pondId)}/alerts`, { method: 'DELETE' });
+      setAlerts([]);
+    } catch (e) {
+      setMessage(`Không xóa được danh sách cảnh báo: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setPushBusy(true);
+    try {
+      await removeNotificationRegistration(user);
+      await signOut(auth);
+    } catch (e) {
+      setPushMessage(`Không thể đăng xuất an toàn: ${errorText(e)}.`);
+      setTab('settings');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={[styles.root, { backgroundColor: theme.bg }]}>
+      <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
+
+      {/* App Header */}
+      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <View style={styles.brandRow}>
+          <SmartPondLogo size={36} />
+          <View>
+            <Text style={[styles.brandName, { color: theme.ink }]}>SMARTPOND</Text>
+            <Text style={[styles.pondSub, { color: theme.accent }]}>{pond?.info?.name || pondId || 'Đang tải...'}</Text>
+          </View>
+        </View>
+        <Pill
+          label={conn.text}
+          bg={conn.online ? theme.safeBg : theme.dangerBg}
+          fg={conn.online ? theme.safe : theme.danger}
+          dotColor={conn.online ? theme.safe : theme.danger}
+        />
+      </View>
+
+      {/* In-App Realtime Alert Toast Banner */}
+      {liveAlertBanner ? (
+        <View style={[styles.liveAlertBar, { backgroundColor: theme.danger }]}>
+          <TouchableOpacity
+            style={styles.liveAlertMain}
+            activeOpacity={0.85}
+            onPress={() => {
+              setLiveAlertBanner('');
+              setTab('alerts');
+            }}
+          >
+            <Text style={styles.liveAlertTitle} numberOfLines={2}>
+              🔔 Cảnh báo mới: {liveAlertBanner}
+            </Text>
+            <Text style={styles.liveAlertAction}>Xem ngay →</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setLiveAlertBanner('')} hitSlop={10} style={styles.liveAlertClose}>
+            <Text style={styles.liveAlertCloseTxt}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {/* Main Scrollable Area */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.contentInner}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={theme.accent} />}
+      >
+        {loading ? <ActivityIndicator color={theme.accent} style={{ marginVertical: 20 }} /> : null}
+        {error && tab !== 'overview' ? (
+          <View style={[styles.errBanner, { backgroundColor: theme.dangerBg, borderColor: theme.dangerBorder }]}>
+            <Text style={[styles.errTxt, { color: theme.danger }]}>{error}</Text>
+          </View>
+        ) : null}
+        {!loading && !ponds.length && !error ? (
+          <View style={[styles.errBanner, { backgroundColor: theme.warnBg, borderColor: theme.warnBorder }]}>
+            <Text style={[styles.errTxt, { color: theme.warn }]}>Tài khoản chưa được cấp quyền vào ao nào.</Text>
+          </View>
+        ) : null}
+
+        {ponds.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pondChips}>
+            {ponds.map(p => {
+              const active = p.pondId === pondId;
+              return (
+                <TouchableOpacity
+                  key={p.pondId}
+                  onPress={() => setPondId(p.pondId)}
+                  style={[
+                    styles.pondChip,
+                    { backgroundColor: active ? theme.accent : theme.surface, borderColor: active ? theme.accent : theme.border },
+                  ]}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#FFFFFF' : theme.muted }}>
+                    {p.info?.name || p.pondId}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
+        {pondId && tab === 'overview' ? (
+          <OverviewScreen
+            theme={theme}
+            pond={pond}
+            pondId={pondId}
+            latest={latest}
+            thresholds={thresholds}
+            recentHistory={recentHistory}
+            error={error}
+            onNavigate={setTab}
+            onSelectMetricHistory={m => {
+              setMetric(m);
+              setTab('history');
+            }}
+          />
+        ) : null}
+
+        {pondId && tab === 'history' ? (
+          <HistoryScreen
+            theme={theme}
+            pondId={pondId}
+            metric={metric}
+            range={range}
+            entries={history}
+            loading={historyLoading}
+            error={message}
+            thresholds={thresholds}
+            onSelectMetric={setMetric}
+            onSelectRange={setRange}
+            onRefresh={() => void loadTabData()}
+          />
+        ) : null}
+
+        {pondId && tab === 'control' ? (
+          <ControlScreen
+            theme={theme}
+            owner={owner}
+            latest={latest}
+            thresholds={thresholds}
+            schedule={schedule}
+            auditLogs={auditLogs}
+            busy={busy}
+            stale={stale}
+            commandStatus={commandStatus}
+            onConfirmSend={confirmSend}
+          />
+        ) : null}
+
+        {pondId && tab === 'alerts' ? (
+          <AlertsScreen
+            theme={theme}
+            owner={owner}
+            latest={latest}
+            thresholds={thresholds}
+            alerts={alerts}
+            loading={alertsLoading}
+            busy={busy}
+            error={message}
+            onNavigate={setTab}
+            onRefresh={() => void loadTabData()}
+            onDeleteAlert={id => void handleDeleteAlert(id)}
+            onClearAllAlerts={() => void handleClearAllAlerts()}
+          />
+        ) : null}
+
+        {pondId && tab === 'settings' ? (
+          <SettingsScreen
+            theme={theme}
+            themeMode={themeMode}
+            userEmail={user.email || 'Tài khoản'}
+            owner={owner}
+            pond={pond}
+            latest={latest}
+            lastRead={lastRead}
+            members={members}
+            schedule={schedule}
+            thresholds={thresholds}
+            edit={edit}
+            pushMessage={pushMessage}
+            pushBusy={pushBusy}
+            busy={busy}
+            message={message}
+            onToggleTheme={onToggleTheme}
+            onEnablePush={() => void handleEnablePush()}
+            onTestPush={() => void handleTestPush()}
+            onSaveSchedule={next => void handleSaveSchedule(next)}
+            onChangeEdit={(k, v) => setEdit(cur => ({ ...cur, [k]: v }))}
+            onResetDefaults={handleResetDefaults}
+            onSaveThresholds={() => void handleSaveThresholds()}
+            onLogout={() => void handleLogout()}
+          />
+        ) : null}
+      </ScrollView>
+
+      {/* Floating Bottom Dock */}
+      <FloatingDock
+        theme={theme}
+        activeTab={tab}
+        alertCount={
+          alerts.length +
+          (latest
+            ? METRICS.filter(m => evaluateMetricStatus(m.key, latest[m.key], thresholds).level !== 'safe').length
+            : 0)
+        }
+        onSelect={setTab}
+      />
+    </SafeAreaView>
+  );
+}
+
+export default function LiveApp() {
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>('light');
+
+  useEffect(() => {
+    AsyncStorage.getItem(THEME_KEY)
+      .then(v => { if (v === 'dark' || v === 'light') setThemeMode(v); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => onAuthStateChanged(auth, value => { setUser(value); setReady(true); }), []);
+
+  const toggleTheme = () => {
+    setThemeMode(cur => {
+      const next: ThemeMode = cur === 'light' ? 'dark' : 'light';
+      void AsyncStorage.setItem(THEME_KEY, next);
+      return next;
+    });
+  };
+
+  const theme = getTheme(themeMode);
+  if (!ready) {
+    return (
+      <View style={[styles.loader, { backgroundColor: theme.bg }]}>
+        <ActivityIndicator color={theme.accent} size="large" />
+      </View>
+    );
+  }
+  return user ? (
+    <Dashboard user={user} theme={theme} themeMode={themeMode} onToggleTheme={toggleTheme} />
+  ) : (
+    <LoginScreen theme={theme} />
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  header: {
+    paddingTop: ANDROID_TOP_INSET + 10,
+    paddingBottom: 10,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandName: { fontSize: 13.5, fontWeight: '800', letterSpacing: 0.9 },
+  pondSub: { fontSize: 11.5, fontWeight: '700', marginTop: 1 },
+  contentInner: { padding: 16, paddingBottom: 24, gap: 12 },
+  errBanner: { borderRadius: 12, borderWidth: 1, padding: 11 },
+  errTxt: { fontSize: 12, fontWeight: '600' },
+  liveAlertBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, gap: 10 },
+  liveAlertMain: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  liveAlertTitle: { flex: 1, color: '#FFFFFF', fontSize: 12, fontWeight: '800', lineHeight: 16 },
+  liveAlertAction: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800', textDecorationLine: 'underline' },
+  liveAlertClose: { paddingHorizontal: 4, paddingVertical: 2 },
+  liveAlertCloseTxt: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  pondChips: { gap: 8, paddingBottom: 4 },
+  pondChip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 99, borderWidth: 1, justifyContent: 'center' },
+});

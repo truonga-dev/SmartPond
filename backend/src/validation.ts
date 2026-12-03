@@ -56,3 +56,22 @@ export const timeRangeSchema = z.object({
 export const tokenSchema = z.object({
   token: z.string().min(1).max(255).regex(/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]+\]$/),
 }).strict();
+
+const hhmmSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm');
+export const scheduleSchema = z.object({
+  enabled: z.boolean(),
+  times: z.array(hhmmSchema).max(8).refine(
+    arr => new Set(arr).size === arr.length,
+    'Schedule times must be unique',
+  ),
+}).strict();
+
+export const pondInfoPatchSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  location: z.string().trim().min(1).max(120).optional(),
+}).strict().refine(value => Object.keys(value).length > 0, 'At least one info field is required');
+
+export const auditLimitSchema = z.union([
+  z.number().int().min(1).max(100),
+  z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(100)),
+]).default(30);
