@@ -1,4 +1,4 @@
-# SmartPond — Hệ thống giám sát trang trại thủy sản thông minh (v2.0)
+# SmartPond — ỨNG DỤNG DI ĐỘNG GIÁM SÁT VÀ ĐIỀU KHIỂN AO NUÔI THỦY SẢN THÔNG MINH
 
 Hệ thống IoT + Backend API + Ứng dụng di động giúp giám sát thông số môi trường ao nuôi theo thời gian thực (**Nhiệt độ, pH, Oxy hòa tan DO, Độ đục, Mực nước**), điều khiển thiết bị từ xa (**Bơm, Quạt oxy, Máy cho ăn**), thiết lập ngưỡng cảnh báo động, theo dõi nhật ký thao tác (Audit Log) và gửi **thông báo đẩy FCM V1 (kể cả khi thoát hẳn app)** về thiết bị Android.
 
