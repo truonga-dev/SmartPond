@@ -29,5 +29,6 @@
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.mjs"
   },
+  "license": "MIT",
   "private": true
 }

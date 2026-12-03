@@ -231,3 +231,13 @@ Workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) tự động chạ
 * [Kế hoạch giao diện & kiểm thử](docs/KE_HOACH_GIAO_DIEN.md)
 * [Tài liệu Backend](backend/README.md)
 * [Tài liệu Mobile & Push Notifications](mobile/README.md)
+
+---
+
+## 9. Giấy phép (License)
+
+Dự án được phát hành theo **Giấy phép MIT** — xem chi tiết tại file [LICENSE](LICENSE).
+
+Copyright (c) 2026 truonga-dev. Bạn được tự do sử dụng, sao chép, chỉnh sửa và phân phối mã nguồn, miễn là giữ lại thông báo bản quyền và nội dung giấy phép trong các bản sao.
+
+> Các thư viện bên thứ ba (Expo, React Native, Firebase SDK, Express, thư viện Arduino cho ESP32...) giữ nguyên giấy phép gốc của từng thư viện.
