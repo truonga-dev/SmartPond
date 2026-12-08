@@ -75,3 +75,7 @@ export const auditLimitSchema = z.union([
   z.number().int().min(1).max(100),
   z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(100)),
 ]).default(30);
+
+export const bootstrapPondSchema = z.object({
+  pondId: keySchema.default('pond01'),
+}).strict();

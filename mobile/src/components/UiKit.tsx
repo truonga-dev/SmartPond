@@ -1,10 +1,158 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Entry, Thresholds } from '../api';
 import { AppTheme, DEFAULT_THRESHOLDS, extractEntryMetric, MetricKey, MetricMeta, MetricStatus, TabId } from '../theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+export function FadeSlideView({
+  children,
+  delay = 0,
+  offsetY = 12,
+  style,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  offsetY?: number;
+  style?: object;
+}) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(offsetY)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 280,
+        delay,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 300,
+        delay,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [delay, opacity, translateY]);
+
+  return <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>{children}</Animated.View>;
+}
+
+export function BrandSplashLoader({
+  theme,
+  label = 'Đang khởi động SmartPond...',
+}: {
+  theme: AppTheme;
+  label?: string;
+}) {
+  const ripple1 = useRef(new Animated.Value(0)).current;
+  const ripple2 = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(1)).current;
+  const bar = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loopRipple = (val: Animated.Value, delay: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(delay),
+          Animated.timing(val, { toValue: 1, duration: 1600, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(val, { toValue: 0, duration: 0, useNativeDriver: true }),
+        ]),
+      );
+
+    const a1 = loopRipple(ripple1, 0);
+    const a2 = loopRipple(ripple2, 800);
+    const aPulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.06, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    const aBar = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bar, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(bar, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+
+    a1.start();
+    a2.start();
+    aPulse.start();
+    aBar.start();
+    return () => {
+      a1.stop();
+      a2.stop();
+      aPulse.stop();
+      aBar.stop();
+    };
+  }, [bar, pulse, ripple1, ripple2]);
+
+  const ringStyle = (val: Animated.Value) => ({
+    opacity: val.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.45, 0.15, 0] }),
+    transform: [{ scale: val.interpolate({ inputRange: [0, 1], outputRange: [1, 2.05] }) }],
+  });
+
+  return (
+    <View style={[styles.splashRoot, { backgroundColor: theme.bg }]}>
+      <View style={styles.splashRings}>
+        <Animated.View style={[styles.splashRing, { borderColor: theme.accent }, ringStyle(ripple1)]} />
+        <Animated.View style={[styles.splashRing, { borderColor: theme.accent }, ringStyle(ripple2)]} />
+        <Animated.View style={{ transform: [{ scale: pulse }] }}>
+          <SmartPondLogo size={68} />
+        </Animated.View>
+      </View>
+
+      <Text style={[styles.splashBrand, { color: theme.ink }]}>SMARTPOND</Text>
+      <Text style={[styles.splashLabel, { color: theme.muted }]}>{label}</Text>
+
+      <View style={[styles.splashTrack, { backgroundColor: theme.border }]}>
+        <Animated.View
+          style={[
+            styles.splashThumb,
+            {
+              backgroundColor: theme.accent,
+              transform: [{ translateX: bar.interpolate({ inputRange: [0, 1], outputRange: [-30, 110] }) }],
+            },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
+export function DashboardSkeleton({ theme }: { theme: AppTheme }) {
+  const shimmer = useRef(new Animated.Value(0.45)).current;
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmer, { toValue: 0.95, duration: 750, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 0.45, duration: 750, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [shimmer]);
+
+  const blockBg = theme.mode === 'dark' ? '#17323E' : '#DCECE6';
+
+  return (
+    <Animated.View style={{ gap: 12, opacity: shimmer }}>
+      <View style={[styles.skelHero, { backgroundColor: blockBg }]} />
+      <View style={styles.skelGrid}>
+        <View style={[styles.skelTile, { backgroundColor: blockBg }]} />
+        <View style={[styles.skelTile, { backgroundColor: blockBg }]} />
+        <View style={[styles.skelTile, { backgroundColor: blockBg }]} />
+        <View style={[styles.skelTile, { backgroundColor: blockBg }]} />
+      </View>
+      <View style={[styles.skelBar, { backgroundColor: blockBg }]} />
+    </Animated.View>
+  );
+}
 
 export function SmartPondLogo({ size = 38 }: { size?: number }) {
   const radius = Math.round(size * 0.3);
@@ -58,6 +206,7 @@ export function ActionButton({
   title,
   onPress,
   disabled = false,
+  loading = false,
   variant = 'primary',
   icon,
   compact = false,
@@ -66,29 +215,45 @@ export function ActionButton({
   title: string;
   onPress: () => void;
   disabled?: boolean;
+  loading?: boolean;
   variant?: 'primary' | 'outline' | 'danger';
   icon?: IconName;
   compact?: boolean;
 }) {
+  const scale = useRef(new Animated.Value(1)).current;
   const bg = variant === 'primary' ? theme.accent : variant === 'danger' ? theme.dangerBg : theme.accentSoft;
   const fg = variant === 'primary' ? (theme.mode === 'dark' ? '#041A1D' : '#FFFFFF') : variant === 'danger' ? theme.danger : theme.accent;
   const borderColor = variant === 'danger' ? theme.dangerBorder : variant === 'outline' ? theme.accentBorder : 'transparent';
+  const isDisabled = disabled || loading;
+
+  const animateTo = (toValue: number) => {
+    Animated.spring(scale, { toValue, useNativeDriver: true, speed: 36, bounciness: 6 }).start();
+  };
+
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      activeOpacity={0.8}
-      style={[
-        styles.button,
-        compact && styles.buttonCompact,
-        { backgroundColor: bg, borderColor, borderWidth: variant === 'primary' ? 0 : 1 },
-        disabled && styles.disabled,
-      ]}
-    >
-      {icon ? <Ionicons name={icon} size={compact ? 14 : 16} color={fg} /> : null}
-      <Text style={[styles.buttonText, compact && styles.buttonTextCompact, { color: fg }]}>{title}</Text>
-    </TouchableOpacity>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        disabled={isDisabled}
+        onPress={onPress}
+        onPressIn={() => animateTo(0.97)}
+        onPressOut={() => animateTo(1)}
+        activeOpacity={0.85}
+        style={[
+          styles.button,
+          compact && styles.buttonCompact,
+          { backgroundColor: bg, borderColor, borderWidth: variant === 'primary' ? 0 : 1 },
+          isDisabled && styles.disabled,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={fg} />
+        ) : icon ? (
+          <Ionicons name={icon} size={compact ? 14 : 16} color={fg} />
+        ) : null}
+        <Text style={[styles.buttonText, compact && styles.buttonTextCompact, { color: fg }]}>{title}</Text>
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -643,4 +808,15 @@ const styles = StyleSheet.create({
   dockBadge: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, borderRadius: 99, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   dockBadgeTxt: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
   dockLabel: { fontSize: 9.5 },
+  splashRoot: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  splashRings: { width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  splashRing: { position: 'absolute', width: 72, height: 72, borderRadius: 99, borderWidth: 2 },
+  splashBrand: { fontSize: 18, fontWeight: '800', letterSpacing: 2.2 },
+  splashLabel: { fontSize: 12.5, fontWeight: '600', marginTop: 6 },
+  splashTrack: { width: 140, height: 4, borderRadius: 99, overflow: 'hidden', marginTop: 20 },
+  splashThumb: { width: 60, height: 4, borderRadius: 99 },
+  skelHero: { height: 158, borderRadius: 22 },
+  skelGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 },
+  skelTile: { width: '48.2%', height: 118, borderRadius: 19 },
+  skelBar: { height: 96, borderRadius: 20 },
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditLimitSchema, controlSchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from '../dist/validation.js';
+import { auditLimitSchema, bootstrapPondSchema, controlSchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from '../dist/validation.js';
 
 const defaults = {
   tempMin: 25, tempMax: 32, phMin: 6.5, phMax: 8.5,
@@ -51,4 +51,7 @@ test('pond info patch and audit limit validation reject empty or out-of-range in
   assert.equal(auditLimitSchema.parse('50'), 50);
   assert.equal(auditLimitSchema.safeParse('0').success, false);
   assert.equal(auditLimitSchema.safeParse('101').success, false);
+  assert.deepEqual(bootstrapPondSchema.parse({}), { pondId: 'pond01' });
+  assert.deepEqual(bootstrapPondSchema.parse({ pondId: 'pond02' }), { pondId: 'pond02' });
+  assert.equal(bootstrapPondSchema.safeParse({ pondId: '../bad' }).success, false);
 });

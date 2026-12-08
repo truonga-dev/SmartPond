@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 import { ZodError, z } from 'zod';
 import swaggerUi from 'swagger-ui-express';
 import { auth, database } from './firebase.js';
-import { auditLimitSchema, controlSchema, keySchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from './validation.js';
+import { auditLimitSchema, bootstrapPondSchema, controlSchema, keySchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from './validation.js';
 import { openapi } from './openapi.js';
 import { registerPushToken } from './push-token.js';
+import { createGoogleOAuthRouter } from './google-oauth.js';
 
 type AsyncHandler = (req: Request, res: Response, next: NextFunction) => Promise<void>;
 const route = (fn: AsyncHandler) => (req: Request, res: Response, next: NextFunction) => { void fn(req, res, next).catch(next); };
@@ -30,6 +31,7 @@ app.get('/', (_req, res) => {
 app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
 app.get('/api/openapi.json', (_req, res) => { res.json(openapi); });
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+app.use('/api/v1/auth/google', createGoogleOAuthRouter());
 
 const api = express.Router();
 api.use(route(async (req, res, next) => {
@@ -70,6 +72,20 @@ api.get('/ponds', route(async (_req, res) => {
   }));
   ponds.sort((a, b) => a.pondId.localeCompare(b.pondId));
   res.json({ ponds });
+}));
+
+api.post('/auth/bootstrap', route(async (req, res) => {
+  const { pondId } = bootstrapPondSchema.parse(req.body ?? {});
+  const infoSnap = await database.ref('ponds').child(pondId).child('info').get();
+  if (!infoSnap.exists()) throw new HttpError(404, `Không tìm thấy ao nuôi "${pondId}"`);
+  const memberRef = database.ref('pondMembers').child(pondId).child(res.locals.uid);
+  const existing = (await memberRef.child('role').get()).val();
+  if (existing === 'owner' || existing === 'viewer') {
+    res.json({ pondId, role: existing, created: false });
+    return;
+  }
+  await memberRef.set({ role: 'viewer', joinedAt: Date.now() });
+  res.status(201).json({ pondId, role: 'viewer', created: true });
 }));
 
 api.use('/ponds/:pondId', route(async (req, res, next) => {

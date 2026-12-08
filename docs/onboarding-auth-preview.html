@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartPond — Onboarding, Đăng nhập Google & Đăng ký (Preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas-bg: #071116;
+      --canvas-panel: #0D1C23;
+      --canvas-border: #1A333E;
+
+      /* DARK THEME (matches mobile/src/theme.ts) */
+      --bg: #081318;
+      --surface: #10232C;
+      --surface-alt: #152D38;
+      --input: #0B1920;
+      --border: rgba(148, 210, 204, 0.14);
+      --border-strong: rgba(148, 210, 204, 0.28);
+      --ink: #F0FAF8;
+      --muted: #84A6AA;
+      --accent: #00D2B4;
+      --accent-hover: #00B89E;
+      --accent-soft: rgba(0, 210, 180, 0.14);
+      --accent-border: rgba(0, 210, 180, 0.38);
+      --hero: #0B2530;
+      --hero-grad: linear-gradient(155deg, #0D2F3A 0%, #091E26 100%);
+      --safe: #10D48E;
+      --safe-bg: rgba(16, 212, 142, 0.14);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --danger: #F87171;
+      --danger-bg: rgba(239, 68, 68, 0.15);
+      --danger-border: rgba(248, 113, 113, 0.42);
+      --blue: #38BDF8;
+      --blue-bg: rgba(14, 165, 233, 0.16);
+      --btn-fg: #041A1D;
+      --google-bg: #142A34;
+      --google-ink: #F0FAF8;
+      --google-border: rgba(148, 210, 204, 0.26);
+    }
+
+    [data-theme="light"] {
+      /* LIGHT THEME (matches mobile/src/theme.ts Classic Teal) */
+      --bg: #F3F8F6;
+      --surface: #FFFFFF;
+      --surface-alt: #F7FBF9;
+      --input: #F3F8F6;
+      --border: #E2ECE8;
+      --border-strong: #C6DCD5;
+      --ink: #133036;
+      --muted: #647F83;
+      --accent: #097C76;
+      --accent-hover: #076661;
+      --accent-soft: #E3F5EE;
+      --accent-border: #9AD4C7;
+      --hero: #0A2E36;
+      --hero-grad: linear-gradient(155deg, #0A2E36 0%, #0D4B55 58%, #097C76 100%);
+      --safe: #0B8F63;
+      --safe-bg: #E2F7EF;
+      --warn: #C96A12;
+      --warn-bg: #FFF4E2;
+      --danger: #C8372D;
+      --danger-bg: #FDECEB;
+      --danger-border: #F1AAA5;
+      --blue: #0284C7;
+      --blue-bg: #E6F4FC;
+      --btn-fg: #FFFFFF;
+      --google-bg: #FFFFFF;
+      --google-ink: #1F2937;
+      --google-border: #D5E2DE;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #0E2B35 0%, #071116 58%, #040A0D 100%);
+      color: #EAF6F3;
+      min-height: 100vh;
+      padding: 22px 20px 60px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Workspace Bar */
+    .topbar {
+      max-width: 1380px;
+      margin: 0 auto 24px;
+      background: rgba(13, 28, 35, 0.92);
+      border: 1px solid var(--canvas-border);
+      border-radius: 18px;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      backdrop-filter: blur(12px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: #097C76;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .topbar-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 17px; font-weight: 800; color: #fff;
+    }
+    .topbar-sub { font-size: 12px; color: #8EB8B4; margin-top: 2px; }
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .ctrl-group {
+      display: inline-flex;
+      background: #071217;
+      border: 1px solid var(--canvas-border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .ctrl-btn {
+      border: 0; background: transparent; color: #8EB8B4;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      padding: 7px 12px; border-radius: 8px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ctrl-btn.active { background: #097C76; color: #fff; }
+    .ctrl-btn:hover:not(.active) { color: #fff; background: rgba(255,255,255,0.06); }
+
+    /* Layout */
+    .stage { max-width: 1380px; margin: 0 auto; }
+    .interactive-grid {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 32px;
+      align-items: start;
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    @media (max-width: 880px) {
+      .interactive-grid { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .interactive-grid.hidden { display: none; }
+
+    .gallery-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 366px));
+      justify-content: center;
+      gap: 26px;
+    }
+    .gallery-grid.active { display: grid; }
+    .gallery-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .gallery-label {
+      font-size: 12px; font-weight: 700; color: #9EF0E1;
+      background: rgba(9, 124, 118, 0.18);
+      border: 1px solid rgba(0, 210, 180, 0.28);
+      padding: 5px 13px; border-radius: 99px;
+    }
+
+    /* Side Architecture Spec Panel */
+    .spec-panel {
+      background: rgba(13, 28, 35, 0.85);
+      border: 1px solid var(--canvas-border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .spec-head h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 17px; font-weight: 800; color: #fff;
+    }
+    .spec-head p { font-size: 12.5px; color: #8EB8B4; margin-top: 5px; line-height: 1.55; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 7px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 13px; border-radius: 13px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(148,210,204,0.1);
+      cursor: pointer; transition: all 0.16s;
+    }
+    .nav-item:hover { border-color: rgba(0, 210, 180, 0.35); background: rgba(9, 124, 118, 0.12); }
+    .nav-item.active { border-color: #00D2B4; background: rgba(9, 124, 118, 0.22); }
+    .nav-badge {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: rgba(0, 210, 180, 0.14); color: #00D2B4;
+      font-size: 11.5px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .nav-item.active .nav-badge { background: #00D2B4; color: #041A1D; }
+    .nav-item strong { display: block; font-size: 12.5px; color: #fff; }
+    .nav-item span { font-size: 11.5px; color: #8EB8B4; }
+
+    .spec-box {
+      background: rgba(8, 19, 24, 0.7);
+      border: 1px solid var(--canvas-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .spec-box h3 { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #9EF0E1; }
+    .spec-ul { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: #B7D6D3; line-height: 1.5; }
+    .spec-ul li { display: flex; gap: 8px; }
+    .spec-ul code {
+      background: rgba(0, 210, 180, 0.12); color: #9EF0E1;
+      padding: 1px 5px; border-radius: 5px; font-size: 11px;
+    }
+
+    /* ================= PHONE SHELL ================= */
+    .phone {
+      width: 364px;
+      height: 760px;
+      background: var(--bg);
+      border-radius: 38px;
+      border: 9px solid #1C2D33;
+      box-shadow: 0 28px 65px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+    }
+
+    .status-bar {
+      height: 30px;
+      padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700;
+      position: absolute; top: 0; left: 0; right: 0;
+      z-index: 10;
+    }
+    .status-bar.light-ink { color: #EAF6F3; }
+    .status-bar.dark-ink { color: var(--ink); }
+    .status-right { display: flex; align-items: center; gap: 6px; }
+
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      scrollbar-width: none;
+    }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+
+    .home-bar {
+      height: 18px; background: var(--bg);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .home-pill { width: 108px; height: 4px; border-radius: 99px; background: var(--border-strong); }
+
+    /* ================= ONBOARDING ================= */
+    .ob-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .ob-top {
+      background: var(--hero-grad);
+      padding: 40px 20px 24px;
+      border-bottom-left-radius: 30px;
+      border-bottom-right-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 388px;
+    }
+    .ob-header {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ob-brand {
+      display: flex; align-items: center; gap: 9px;
+      color: #9EF0E1; font-size: 12px; font-weight: 800; letter-spacing: 1.3px;
+    }
+    .ob-logo-sm {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-ghost-top {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #E7F7F4; font-family: inherit;
+      font-size: 11.5px; font-weight: 700;
+      padding: 5px 12px; border-radius: 99px; cursor: pointer;
+    }
+    .btn-ghost-top:hover { background: rgba(255,255,255,0.2); }
+
+    /* Realistic Mini-UI Preview Cards inside Onboarding Hero */
+    .mini-stage {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mini-hero-card {
+      background: rgba(6, 24, 30, 0.72);
+      border: 1px solid rgba(158, 240, 225, 0.22);
+      border-radius: 18px;
+      padding: 14px 15px;
+      display: flex; align-items: center; justify-content: space-between;
+      color: #fff;
+    }
+    .mini-score {
+      width: 58px; height: 58px; border-radius: 99px;
+      border: 4px solid #10D48E;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .mini-score strong { font-size: 19px; font-weight: 800; line-height: 1; }
+    .mini-score span { font-size: 8px; color: #9EF0E1; font-weight: 700; margin-top: 2px; }
+    .mini-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .mini-tile {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 15px;
+      padding: 11px 12px;
+      color: #fff;
+    }
+    .mini-tile-k { font-size: 10px; color: #B4DCD5; font-weight: 600; display: flex; justify-content: space-between; }
+    .mini-tile-v { font-size: 18px; font-weight: 800; margin-top: 4px; }
+    .mini-tile-v small { font-size: 10.5px; font-weight: 600; color: #9EF0E1; }
+    .mini-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    }
+    .mb-safe { background: rgba(16, 212, 142, 0.2); color: #6EE7B7; }
+    .mb-blue { background: rgba(56, 189, 248, 0.22); color: #7DD3FC; }
+    .mb-danger { background: rgba(239, 68, 68, 0.22); color: #FCA5A5; }
+
+    .mini-notif {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 12px 13px;
+      color: #133036;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.28);
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .mini-notif-ico {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: #FDECEB; color: #C8372D;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .mini-advice {
+      background: rgba(16, 212, 142, 0.14);
+      border: 1px solid rgba(158, 240, 225, 0.3);
+      border-radius: 15px;
+      padding: 12px 13px;
+      color: #EAF6F3;
+      font-size: 11.5px; line-height: 1.5;
+    }
+
+    .ob-body {
+      flex: 1;
+      padding: 22px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .ob-step-tag {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.05em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .ob-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 21px; font-weight: 800; line-height: 1.28; color: var(--ink);
+    }
+    .ob-desc {
+      font-size: 12.8px; color: var(--muted); line-height: 1.58; margin-top: 9px;
+    }
+    .ob-bottom {
+      display: flex; flex-direction: column; gap: 14px; margin-top: 16px;
+    }
+    .ob-nav-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .dots { display: flex; align-items: center; gap: 6px; }
+    .dot { height: 7px; width: 7px; border-radius: 99px; background: var(--border-strong); transition: all 0.22s; }
+    .dot.active { width: 24px; background: var(--accent); }
+
+    /* ================= AUTH SCREENS (MATCHING LoginScreen.tsx) ================= */
+    .auth-hero {
+      background: var(--hero-grad);
+      padding: 40px 22px 26px;
+      border-bottom-left-radius: 26px;
+      border-bottom-right-radius: 26px;
+      color: #fff;
+    }
+    .auth-top-row {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .auth-brand { display: flex; align-items: center; gap: 11px; }
+    .auth-logo {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: #097C76; border: 1px solid rgba(158, 240, 225, 0.35);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .auth-brand-name { font-size: 13px; font-weight: 800; letter-spacing: 1.3px; color: #9EF0E1; }
+    .auth-brand-sub { font-size: 11px; color: #CBEAE3; margin-top: 1px; }
+    .auth-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px; font-weight: 800; line-height: 1.26; margin-top: 18px;
+    }
+    .auth-desc { font-size: 12px; color: #A9D4CC; line-height: 1.5; margin-top: 6px; }
+
+    .auth-content {
+      padding: 16px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title { font-size: 16.5px; font-weight: 800; color: var(--ink); }
+    .card-sub { font-size: 11.8px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; }
+    .field label { font-size: 11.8px; font-weight: 700; color: var(--ink); }
+    .field-hint { font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+    .field-err { font-size: 11px; font-weight: 600; color: var(--danger); display: none; }
+    .field-err.show { display: block; }
+
+    .input-row {
+      display: flex; align-items: center; gap: 9px;
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 0 12px;
+      height: 44px;
+      transition: border-color 0.16s;
+    }
+    .input-row:focus-within { border-color: var(--accent); }
+    .input-row.invalid { border-color: var(--danger); }
+    .input-row svg { color: var(--accent); flex-shrink: 0; }
+    .input-row input {
+      flex: 1; border: 0; outline: 0; background: transparent;
+      color: var(--ink); font-family: inherit; font-size: 13px;
+    }
+    .input-row input::placeholder { color: var(--muted); }
+    .icon-btn {
+      border: 0; background: transparent; color: var(--muted);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      padding: 4px;
+    }
+
+    .link-inline {
+      border: 0; background: transparent; color: var(--accent);
+      font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%; height: 44px; border: 0; border-radius: 13px;
+      background: var(--accent); color: var(--btn-fg);
+      font-family: inherit; font-size: 13px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.985); }
+    .btn-primary.compact { width: auto; padding: 0 18px; height: 40px; }
+
+    .divider {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 11px; font-weight: 600; color: var(--muted);
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .btn-google {
+      width: 100%; height: 44px;
+      background: var(--google-bg);
+      border: 1.2px solid var(--google-border);
+      border-radius: 13px;
+      color: var(--google-ink);
+      font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: border-color 0.15s;
+    }
+    .btn-google:hover { border-color: var(--accent); }
+
+    .rbac-note {
+      display: flex; align-items: flex-start; gap: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 11.2px; line-height: 1.5; color: var(--ink);
+    }
+    .rbac-note svg { color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+
+    .pw-meter { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .pw-bars { display: flex; gap: 4px; flex: 1; }
+    .pw-bar { height: 4px; flex: 1; border-radius: 99px; background: var(--border); transition: background 0.2s; }
+    .pw-lbl { font-size: 10.5px; font-weight: 700; min-width: 58px; text-align: right; }
+
+    .bottom-switch {
+      text-align: center; font-size: 12px; color: var(--muted);
+    }
+    .bottom-switch button {
+      border: 0; background: transparent; color: var(--accent);
+      font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Modals inside Phone */
+    .modal-overlay {
+      position: absolute; inset: 0;
+      background: rgba(4, 12, 16, 0.62);
+      backdrop-filter: blur(4px);
+      display: none; align-items: flex-end; justify-content: center;
+      padding: 14px; z-index: 30;
+    }
+    .modal-overlay.open { display: flex; }
+    .sheet {
+      width: 100%; background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px; padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .g-row {
+      display: flex; align-items: center; gap: 11px;
+      padding: 10px 12px; border-radius: 13px;
+      background: var(--input); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .g-row:hover { border-color: var(--accent); }
+    .g-av {
+      width: 34px; height: 34px; border-radius: 99px;
+      background: #097C76; color: #fff; font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .toast {
+      position: absolute; bottom: 24px; left: 16px; right: 16px;
+      background: #0B8F63; color: #fff;
+      padding: 11px 14px; border-radius: 13px;
+      font-size: 12px; font-weight: 700; text-align: center;
+      display: none; z-index: 40;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.3);
+    }
+    .toast.err { background: #C8372D; }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M21 12c-2.8-3.8-6.4-5.5-10.5-5.5-2.6 0-4.9.9-6.8 2.4L1.5 7v10l2.2-1.9c1.9 1.5 4.2 2.4 6.8 2.4 4.1 0 7.7-1.7 10.5-5.5Z" fill="#fff"/>
+          <circle cx="15.5" cy="11" r="1.4" fill="#097C76"/>
+        </svg>
+      </div>
+      <div>
+        <div class="topbar-title">SmartPond — Onboarding, Đăng nhập Google &amp; Đăng ký</div>
+        <div class="topbar-sub">Bản thiết kế chuẩn theo cấu trúc Firebase Auth + RBAC (pondMembers) của dự án</div>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="modeInt" onclick="setMode('interactive')">Chạy thử luồng</button>
+        <button class="ctrl-btn" id="modeGal" onclick="setMode('gallery')">Xem cả 5 màn hình</button>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn active" id="thLight" onclick="setTheme('light')">Giao diện Sáng</button>
+        <button class="ctrl-btn" id="thDark" onclick="setTheme('dark')">Giao diện Tối</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- INTERACTIVE VIEW -->
+    <div class="interactive-grid" id="interactiveView">
+      <div class="phone">
+        <div id="mount" style="display:flex;flex-direction:column;flex:1;overflow:hidden;position:relative;"></div>
+
+        <!-- Google OAuth Account Picker Modal -->
+        <div class="modal-overlay" id="googleModal" onclick="if(event.target===this) closeModal('googleModal')">
+          <div class="sheet">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <svg width="20" height="20" viewBox="0 0 48 48">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              </svg>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:var(--ink);">Chọn tài khoản Google</div>
+                <div style="font-size:11px;color:var(--muted);">để tiếp tục với SmartPond</div>
+              </div>
+            </div>
+            <div class="g-row" onclick="finishGoogle('truonga01.dev@gmail.com', 'owner')">
+              <div class="g-av">TA</div>
+              <div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--ink);">Trường An</div>
+                <div style="font-size:11px;color:var(--muted);">truonga01.dev@gmail.com</div>
+              </div>
+            </div>
+            <div class="g-row" onclick="finishGoogle('khach.xem@gmail.com', 'viewer')">
+              <div class="g-av" style="background:#0284C7;">KX</div>
+              <div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--ink);">Minh Khôi</div>
+                <div style="font-size:11px;color:var(--muted);">minhkhoi@gmail.com</div>
+              </div>
+            </div>
+            <button class="btn-google" style="height:38px;font-size:12px;" onclick="closeModal('googleModal')">Đóng</button>
+          </div>
+        </div>
+
+        <!-- Forgot Password Modal -->
+        <div class="modal-overlay" id="resetModal" onclick="if(event.target===this) closeModal('resetModal')">
+          <div class="sheet">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:var(--ink);">Đặt lại mật khẩu</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45;">
+                Nhập email của bạn để nhận liên kết đặt lại mật khẩu.
+              </div>
+            </div>
+            <div class="input-row">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 6L2 7"/></svg>
+              <input id="resetEmail" type="email" placeholder="name@example.com" />
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-google" style="flex:1;height:40px;font-size:12px;" onclick="closeModal('resetModal')">Hủy</button>
+              <button class="btn-primary" style="flex:1.4;height:40px;font-size:12px;" onclick="submitReset()">Gửi liên kết</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+        <div class="home-bar"><div class="home-pill"></div></div>
+      </div>
+
+      <!-- Architecture & Flow Panel -->
+      <div class="spec-panel">
+        <div class="spec-head">
+          <h2>Kiến trúc luồng khởi động chuẩn SmartPond</h2>
+          <p>Thiết kế bám sát hệ thống thật: không dùng icon emoji rời rạc, đồng bộ bảng màu Classic Teal / Dark Marine và đúng mô hình phân quyền <code>pondMembers</code> của dự án.</p>
+        </div>
+
+        <div class="nav-list" id="navList">
+          <div class="nav-item active" data-step="0" onclick="goStep(0)">
+            <div class="nav-badge">1</div>
+            <div>
+              <strong>Onboarding 1/3 · Giám sát 5 chỉ số nước</strong>
+              <span>Hiển thị trực quan thẻ điểm ao nuôi + cảm biến ESP32 thật</span>
+            </div>
+          </div>
+          <div class="nav-item" data-step="1" onclick="goStep(1)">
+            <div class="nav-badge">2</div>
+            <div>
+              <strong>Onboarding 2/3 · Điều khiển &amp; Audit Log</strong>
+              <span>Mô phỏng thẻ Máy bơm, Quạt oxy và xác nhận thực thi từ ESP32</span>
+            </div>
+          </div>
+          <div class="nav-item" data-step="2" onclick="goStep(2)">
+            <div class="nav-badge">3</div>
+            <div>
+              <strong>Onboarding 3/3 · Cảnh báo FCM V1</strong>
+              <span>Cảnh báo ngay cả khi thoát app + khuyến nghị xử lý tức thì</span>
+            </div>
+          </div>
+          <div class="nav-item" data-step="3" onclick="goStep(3)">
+            <div class="nav-badge">4</div>
+            <div>
+              <strong>Đăng nhập (Email + Google + Quên mật khẩu)</strong>
+              <span>Giữ đúng bố cục LoginScreen hiện tại, thêm Google Sign-In &amp; Reset mật khẩu</span>
+            </div>
+          </div>
+          <div class="nav-item" data-step="4" onclick="goStep(4)">
+            <div class="nav-badge">5</div>
+            <div>
+              <strong>Đăng ký tài khoản mới (gắn mã ao pond01)</strong>
+              <span>Họ tên, Email, Mật khẩu + kiểm tra khớp + tự cấp quyền Viewer an toàn</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="spec-box">
+          <h3>Ánh xạ trực tiếp vào mã nguồn dự án</h3>
+          <ul class="spec-ul">
+            <li><span>1.</span><span><strong>OnboardingScreen.tsx</strong>: hiển thị lần đầu mở app (lưu <code>smartpond:onboarded</code> trong <code>AsyncStorage</code>), có nút <em>Xem lại giới thiệu</em> ở màn Đăng nhập.</span></li>
+            <li><span>2.</span><span><strong>LoginScreen.tsx</strong>: nâng cấp trực tiếp từ file hiện có — thêm nút <strong>Tiếp tục với Google</strong>, modal <strong>Quên mật khẩu</strong> (<code>sendPasswordResetEmail</code>) và chuyển sang Đăng ký.</span></li>
+            <li><span>3.</span><span><strong>RegisterScreen.tsx</strong>: tạo tài khoản qua <code>createUserWithEmailAndPassword</code> + cập nhật <code>displayName</code>, sau đó gọi <code>POST /api/v1/auth/bootstrap</code> ở Backend để cấp quyền <code>viewer</code> vào mã ao (mặc định <code>pond01</code>) nhằm bảo toàn nguyên tắc bảo mật RBAC.</span></li>
+            <li><span>4.</span><span><strong>Google Sign-In</strong>: tích hợp chuẩn với Firebase Auth (<code>GoogleAuthProvider</code>); nếu chưa cấu hình Web Client ID trên Firebase Console, app sẽ hiện thông báo hướng dẫn rõ ràng thay vì crash.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- GALLERY VIEW (ALL 5 SCREENS) -->
+    <div class="gallery-grid" id="galleryView"></div>
+  </div>
+
+  <script>
+    const ICONS = {
+      fish: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 12c-2.8-3.8-6.4-5.5-10.5-5.5-2.6 0-4.9.9-6.8 2.4L1.5 7v10l2.2-1.9c1.9 1.5 4.2 2.4 6.8 2.4 4.1 0 7.7-1.7 10.5-5.5Z" fill="#fff"/><circle cx="15.5" cy="11" r="1.4" fill="#097C76"/></svg>`,
+      mail: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 6L2 7"/></svg>`,
+      lock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+      user: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>`,
+      pond: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 6.3 9.2A7 7 0 1 0 17.7 9.2L12 2.7Z"/></svg>`,
+      eye: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      eyeOff: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a18.2 18.2 0 0 1-4 4.8"/><path d="M6.6 6.6A18.3 18.3 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`,
+      shield: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+      arrow: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>`,
+      bell: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>`,
+      power: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>`,
+      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+      google: `<svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`,
+    };
+
+    const STATUS_BAR = `
+      <div class="status-bar light-ink">
+        <span>9:41</span>
+        <div class="status-right">
+          <svg width="13" height="11" viewBox="0 0 16 12" fill="currentColor"><path d="M8 9.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Zm-3.6-2a5.2 5.2 0 0 1 7.2 0l-1.2 1.2a3.5 3.5 0 0 0-4.8 0L4.4 7.6Zm-2.8-2.8a9.2 9.2 0 0 1 12.8 0l-1.2 1.2a7.5 7.5 0 0 0-10.4 0L1.6 4.8Z"/></svg>
+          <svg width="18" height="10" viewBox="0 0 22 12" fill="none"><rect x="1" y="1.5" width="17" height="9" rx="2.2" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3.5" width="12" height="5" rx="1" fill="currentColor"/><rect x="19.5" y="4" width="1.8" height="4" rx="0.8" fill="currentColor"/></svg>
+        </div>
+      </div>
+    `;
+
+    const OB_DATA = [
+      {
+        tag: 'Bước 1 / 3 · Giám sát IoT',
+        title: 'Theo dõi 5 chỉ số nước theo thời gian thực',
+        desc: 'Đọc dữ liệu liên tục từ cảm biến ESP32 (Nhiệt độ, pH, Oxy DO, Độ đục, Mực nước), đánh giá điểm sức khỏe ao nuôi và vẽ biểu đồ vùng an toàn.',
+        visual: `
+          <div class="mini-stage">
+            <div class="mini-hero-card">
+              <div>
+                <span class="mini-badge mb-safe">Online · 3s trước</span>
+                <div style="font-size:15px;font-weight:800;margin-top:6px;">Ao nuôi số 1</div>
+                <div style="font-size:10.5px;color:#9BBDBA;margin-top:2px;">5/5 chỉ số trong ngưỡng an toàn</div>
+              </div>
+              <div class="mini-score"><strong>96</strong><span>ĐIỂM AO</span></div>
+            </div>
+            <div class="mini-grid-2">
+              <div class="mini-tile">
+                <div class="mini-tile-k"><span>Nhiệt độ</span><span style="color:#6EE7B7;">Ổn định</span></div>
+                <div class="mini-tile-v">28.4 <small>°C</small></div>
+              </div>
+              <div class="mini-tile">
+                <div class="mini-tile-k"><span>Oxy hòa tan</span><span style="color:#6EE7B7;">Tốt</span></div>
+                <div class="mini-tile-v">6.5 <small>mg/L</small></div>
+              </div>
+              <div class="mini-tile">
+                <div class="mini-tile-k"><span>Độ pH</span><span style="color:#6EE7B7;">Ổn định</span></div>
+                <div class="mini-tile-v">7.4 <small>pH</small></div>
+              </div>
+              <div class="mini-tile">
+                <div class="mini-tile-k"><span>Mực nước</span><span style="color:#7DD3FC;">76%</span></div>
+                <div class="mini-tile-v">76 <small>%</small></div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: 'Bước 2 / 3 · Điều khiển hai chiều',
+        title: 'Vận hành thiết bị từ xa & ghi nhật ký thao tác',
+        desc: 'Chuyển chế độ AUTO / MANUAL, bật tắt Máy bơm, Quạt oxy, hẹn lịch Servo cho ăn. Hệ thống tự đối chiếu xác nhận từ ESP32 và lưu Audit Log.',
+        visual: `
+          <div class="mini-stage">
+            <div class="mini-grid-2">
+              <div class="mini-tile" style="border-color:rgba(56,189,248,0.5);background:rgba(14,165,233,0.16);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="mini-badge mb-blue">MANUAL</span>
+                  <span style="width:24px;height:24px;border-radius:99px;background:#0284C7;display:flex;align-items:center;justify-content:center;color:#fff;">${ICONS.power}</span>
+                </div>
+                <div style="font-size:13.5px;font-weight:800;margin-top:12px;">Máy bơm</div>
+                <div style="font-size:10.5px;color:#7DD3FC;font-weight:600;margin-top:2px;">Đang bật · 76%</div>
+              </div>
+              <div class="mini-tile" style="border-color:rgba(16,212,142,0.5);background:rgba(16,212,142,0.15);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="mini-badge mb-safe">AUTO</span>
+                  <span style="width:24px;height:24px;border-radius:99px;background:#0B8F63;display:flex;align-items:center;justify-content:center;color:#fff;">${ICONS.power}</span>
+                </div>
+                <div style="font-size:13.5px;font-weight:800;margin-top:12px;">Quạt oxy</div>
+                <div style="font-size:10.5px;color:#6EE7B7;font-weight:600;margin-top:2px;">Đang bật · DO 6.5</div>
+              </div>
+            </div>
+            <div class="mini-hero-card" style="padding:12px 14px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:28px;height:28px;border-radius:99px;background:rgba(16,212,142,0.2);color:#6EE7B7;display:flex;align-items:center;justify-content:center;">${ICONS.check}</span>
+                <div>
+                  <div style="font-size:12px;font-weight:800;">ESP32 đã xác nhận thực thi</div>
+                  <div style="font-size:10.5px;color:#9BBDBA;margin-top:2px;">Audit Log · Bật máy bơm · 17:42:10</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: 'Bước 3 / 3 · Cảnh báo tức thì',
+        title: 'Thông báo đẩy FCM V1 ngay cả khi thoát app',
+        desc: 'Phát hiện sự cố nhiệt độ, pH, oxy thấp trong vài giây, đẩy thông báo lên màn hình khóa kèm khuyến nghị xử lý để bảo vệ ao nuôi kịp thời.',
+        visual: `
+          <div class="mini-stage">
+            <div class="mini-notif">
+              <div class="mini-notif-ico">${ICONS.bell}</div>
+              <div style="flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:11.5px;">SmartPond · Cảnh báo ao nuôi</strong>
+                  <span style="font-size:9.5px;color:#647F83;font-weight:600;">vừa xong</span>
+                </div>
+                <div style="font-size:11px;color:#C8372D;font-weight:700;margin-top:3px;">Oxy hòa tan thấp (DO = 3.2 mg/L)</div>
+                <div style="font-size:10px;color:#647F83;margin-top:2px;">Chạm để mở thẳng tab Cảnh báo</div>
+              </div>
+            </div>
+            <div class="mini-advice">
+              <div style="font-size:10px;font-weight:800;letter-spacing:0.04em;color:#6EE7B7;margin-bottom:4px;">KHUYẾN NGHỊ XỬ LÝ</div>
+              Bật ngay quạt sục oxy, tạm ngưng cho ăn và kiểm tra độ đục nước ao. Ngưỡng an toàn: DO &ge; 5.0 mg/L.
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    function renderOnboarding(idx, interactive) {
+      const s = OB_DATA[idx];
+      const dots = [0,1,2].map(i => `<span class="dot ${i === idx ? 'active' : ''}"></span>`).join('');
+      const footer = idx < 2
+        ? `
+          <div class="ob-nav-row">
+            <div class="dots">${dots}</div>
+            <button class="btn-primary compact" ${interactive ? `onclick="goStep(${idx + 1})"` : ''}>
+              <span>Tiếp tục</span>${ICONS.arrow}
+            </button>
+          </div>
+        `
+        : `
+          <div class="dots" style="justify-content:center;">${dots}</div>
+          <button class="btn-primary" ${interactive ? `onclick="goStep(3)"` : ''}>
+            <span>Bắt đầu sử dụng</span>${ICONS.arrow}
+          </button>
+          <div class="bottom-switch">
+            Chưa có tài khoản? <button ${interactive ? `onclick="goStep(4)"` : ''}>Đăng ký mới</button>
+          </div>
+        `;
+
+      return `
+        ${STATUS_BAR}
+        <div class="screen-scroll">
+          <div class="ob-wrap">
+            <div class="ob-top">
+              <div class="ob-header">
+                <div class="ob-brand">
+                  <div class="ob-logo-sm">${ICONS.fish}</div>
+                  <span>SMARTPOND</span>
+                </div>
+                ${idx < 2 ? `<button class="btn-ghost-top" ${interactive ? `onclick="goStep(3)"` : ''}>Bỏ qua</button>` : `<span style="font-size:11px;font-weight:700;color:#9EF0E1;">Phiên bản 2.1</span>`}
+              </div>
+              ${s.visual}
+            </div>
+
+            <div class="ob-body">
+              <div>
+                <div class="ob-step-tag">${s.tag}</div>
+                <div class="ob-title">${s.title}</div>
+                <div class="ob-desc">${s.desc}</div>
+              </div>
+              <div class="ob-bottom">${footer}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLogin(interactive) {
+      return `
+        ${STATUS_BAR}
+        <div class="screen-scroll">
+          <div class="auth-hero">
+            <div class="auth-brand">
+              <div class="auth-logo">${ICONS.fish}</div>
+              <div>
+                <div class="auth-brand-name">SMARTPOND</div>
+                <div class="auth-brand-sub">Trang trại thủy sản thông minh</div>
+              </div>
+            </div>
+            <div class="auth-title">Kiểm soát ao nuôi<br/>chủ động 24/7.</div>
+            <div class="auth-desc">Giám sát 5 chỉ số nước, điều khiển thiết bị ESP32 và nhận cảnh báo đẩy FCM V1.</div>
+          </div>
+
+          <div class="auth-content">
+            <div class="card">
+              <div class="card-title">Đăng nhập</div>
+
+              <div class="field">
+                <label>Email</label>
+                <div class="input-row" id="${interactive ? 'loginEmailRow' : ''}">
+                  ${ICONS.mail}
+                  <input id="${interactive ? 'loginEmail' : ''}" type="email" placeholder="name@example.com" value="truonga01.dev@gmail.com" />
+                </div>
+                <div class="field-err" id="${interactive ? 'loginEmailErr' : ''}">Vui lòng nhập email hợp lệ.</div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label>Mật khẩu</label>
+                  <button class="link-inline" type="button" ${interactive ? `onclick="openResetModal()"` : ''}>Quên mật khẩu?</button>
+                </div>
+                <div class="input-row" id="${interactive ? 'loginPwRow' : ''}">
+                  ${ICONS.lock}
+                  <input id="${interactive ? 'loginPw' : ''}" type="password" placeholder="Nhập mật khẩu" value="12345678" />
+                  <button class="icon-btn" type="button" ${interactive ? `onclick="togglePw('loginPw', this)"` : ''}>${ICONS.eye}</button>
+                </div>
+                <div class="field-err" id="${interactive ? 'loginPwErr' : ''}">Vui lòng nhập mật khẩu.</div>
+              </div>
+
+              <button class="btn-primary" type="button" ${interactive ? `onclick="submitLogin()"` : ''}>
+                <span>Đăng nhập</span>${ICONS.arrow}
+              </button>
+
+              <div class="divider">hoặc</div>
+
+              <button class="btn-google" type="button" ${interactive ? `onclick="openModal('googleModal')"` : ''}>
+                ${ICONS.google}
+                <span>Tiếp tục với Google</span>
+              </button>
+            </div>
+
+            <div class="bottom-switch" style="margin-top:4px;">
+              Chưa có tài khoản? <button type="button" ${interactive ? `onclick="goStep(4)"` : ''}>Đăng ký ngay</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRegister(interactive) {
+      return `
+        ${STATUS_BAR}
+        <div class="screen-scroll">
+          <div class="auth-hero" style="padding-bottom:22px;">
+            <div class="auth-top-row">
+              <div class="auth-brand">
+                <div class="auth-logo">${ICONS.fish}</div>
+                <div>
+                  <div class="auth-brand-name">SMARTPOND</div>
+                  <div class="auth-brand-sub">Đăng ký thành viên mới</div>
+                </div>
+              </div>
+              <button class="btn-ghost-top" ${interactive ? `onclick="goStep(3)"` : ''}>Đăng nhập</button>
+            </div>
+            <div class="auth-title" style="margin-top:14px;">Tạo tài khoản SmartPond</div>
+            <div class="auth-desc">Đăng ký bằng Email hoặc Google để kết nối và theo dõi ao nuôi của bạn.</div>
+          </div>
+
+          <div class="auth-content">
+            <div class="card">
+              <div class="field">
+                <label>Họ và tên</label>
+                <div class="input-row" id="${interactive ? 'regNameRow' : ''}">
+                  ${ICONS.user}
+                  <input id="${interactive ? 'regName' : ''}" type="text" placeholder="Ví dụ: Nguyễn Văn An" />
+                </div>
+                <div class="field-err" id="${interactive ? 'regNameErr' : ''}">Vui lòng nhập họ và tên.</div>
+              </div>
+
+              <div class="field">
+                <label>Email</label>
+                <div class="input-row" id="${interactive ? 'regEmailRow' : ''}">
+                  ${ICONS.mail}
+                  <input id="${interactive ? 'regEmail' : ''}" type="email" placeholder="name@example.com" />
+                </div>
+                <div class="field-err" id="${interactive ? 'regEmailErr' : ''}">Vui lòng nhập địa chỉ email hợp lệ.</div>
+              </div>
+
+              <div class="field">
+                <label>Mật khẩu</label>
+                <div class="input-row" id="${interactive ? 'regPwRow' : ''}">
+                  ${ICONS.lock}
+                  <input id="${interactive ? 'regPw' : ''}" type="password" placeholder="Tối thiểu 6 ký tự" ${interactive ? `oninput="updatePwStrength(this.value)"` : ''} />
+                  <button class="icon-btn" type="button" ${interactive ? `onclick="togglePw('regPw', this)"` : ''}>${ICONS.eye}</button>
+                </div>
+                <div class="pw-meter" id="${interactive ? 'pwMeter' : ''}" style="display:none;">
+                  <div class="pw-bars">
+                    <span class="pw-bar" id="${interactive ? 'pb1' : ''}"></span>
+                    <span class="pw-bar" id="${interactive ? 'pb2' : ''}"></span>
+                    <span class="pw-bar" id="${interactive ? 'pb3' : ''}"></span>
+                    <span class="pw-bar" id="${interactive ? 'pb4' : ''}"></span>
+                  </div>
+                  <span class="pw-lbl" id="${interactive ? 'pbLbl' : ''}"></span>
+                </div>
+                <div class="field-err" id="${interactive ? 'regPwErr' : ''}">Mật khẩu phải có ít nhất 6 ký tự.</div>
+              </div>
+
+              <div class="field">
+                <label>Nhập lại mật khẩu</label>
+                <div class="input-row" id="${interactive ? 'regPw2Row' : ''}">
+                  ${ICONS.lock}
+                  <input id="${interactive ? 'regPw2' : ''}" type="password" placeholder="Nhập lại mật khẩu" />
+                </div>
+                <div class="field-err" id="${interactive ? 'regPw2Err' : ''}">Mật khẩu xác nhận không khớp.</div>
+              </div>
+
+              <div class="field">
+                <label>Mã ao nuôi</label>
+                <div class="input-row">
+                  ${ICONS.pond}
+                  <input id="${interactive ? 'regPond' : ''}" type="text" value="pond01" placeholder="pond01" />
+                </div>
+              </div>
+
+              <button class="btn-primary" type="button" ${interactive ? `onclick="submitRegister()"` : ''}>
+                <span>Tạo tài khoản</span>${ICONS.arrow}
+              </button>
+
+              <div class="divider">hoặc</div>
+
+              <button class="btn-google" type="button" ${interactive ? `onclick="openModal('googleModal')"` : ''}>
+                ${ICONS.google}
+                <span>Đăng ký với Google</span>
+              </button>
+            </div>
+
+            <div class="bottom-switch" style="margin-top:2px;">
+              Đã có tài khoản? <button type="button" ${interactive ? `onclick="goStep(3)"` : ''}>Đăng nhập</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep(step, interactive) {
+      if (step <= 2) return renderOnboarding(step, interactive);
+      if (step === 3) return renderLogin(interactive);
+      return renderRegister(interactive);
+    }
+
+    function goStep(step) {
+      document.getElementById('mount').innerHTML = renderStep(step, true);
+      document.querySelectorAll('#navList .nav-item').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.step) === step);
+      });
+    }
+
+    function buildGallery() {
+      const labels = [
+        '1. Onboarding 1/3 · Giám sát 5 chỉ số',
+        '2. Onboarding 2/3 · Điều khiển & Audit Log',
+        '3. Onboarding 3/3 · Cảnh báo FCM V1',
+        '4. Đăng nhập (Email + Google)',
+        '5. Đăng ký (Firebase Auth + pond01)'
+      ];
+      document.getElementById('galleryView').innerHTML = labels.map((lb, i) => `
+        <div class="gallery-col">
+          <div class="gallery-label">${lb}</div>
+          <div class="phone">
+            <div style="display:flex;flex-direction:column;flex:1;overflow:hidden;position:relative;">
+              ${renderStep(i, false)}
+            </div>
+            <div class="home-bar"><div class="home-pill"></div></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setMode(mode) {
+      const isInt = mode === 'interactive';
+      document.getElementById('interactiveView').classList.toggle('hidden', !isInt);
+      document.getElementById('galleryView').classList.toggle('active', !isInt);
+      document.getElementById('modeInt').classList.toggle('active', isInt);
+      document.getElementById('modeGal').classList.toggle('active', !isInt);
+    }
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('thLight').classList.toggle('active', theme === 'light');
+      document.getElementById('thDark').classList.toggle('active', theme === 'dark');
+    }
+
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+    }
+
+    function updatePwStrength(v) {
+      const meter = document.getElementById('pwMeter');
+      if (meter) meter.style.display = v.length ? 'flex' : 'none';
+      if (!v.length) return;
+      let score = 0;
+      if (v.length >= 6) score++;
+      if (v.length >= 10) score++;
+      if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+      if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) score++;
+      const colors = ['var(--border)', 'var(--danger)', 'var(--warn)', 'var(--accent)', 'var(--safe)'];
+      const labels = ['', 'Yếu', 'Trung bình', 'Khá tốt', 'Mạnh'];
+      const lvl = Math.max(1, score);
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById('pb' + i);
+        if (el) el.style.background = i <= lvl ? colors[lvl] : 'var(--border)';
+      }
+      const lbl = document.getElementById('pbLbl');
+      if (lbl) {
+        lbl.textContent = labels[lvl];
+        lbl.style.color = colors[lvl];
+      }
+    }
+
+    function setErr(rowId, errId, bad) {
+      const row = document.getElementById(rowId);
+      const err = document.getElementById(errId);
+      if (row) row.classList.toggle('invalid', bad);
+      if (err) err.classList.toggle('show', bad);
+    }
+
+    function submitLogin() {
+      const email = (document.getElementById('loginEmail')?.value || '').trim();
+      const pw = document.getElementById('loginPw')?.value || '';
+      const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      const badPw = pw.length < 1;
+      setErr('loginEmailRow', 'loginEmailErr', badEmail);
+      setErr('loginPwRow', 'loginPwErr', badPw);
+      if (badEmail || badPw) return;
+      showToast('Đăng nhập thành công! Đang mở Tổng quan ao nuôi...');
+    }
+
+    function submitRegister() {
+      const name = (document.getElementById('regName')?.value || '').trim();
+      const email = (document.getElementById('regEmail')?.value || '').trim();
+      const pw = document.getElementById('regPw')?.value || '';
+      const pw2 = document.getElementById('regPw2')?.value || '';
+      const pond = (document.getElementById('regPond')?.value || 'pond01').trim() || 'pond01';
+      const badName = name.length < 2;
+      const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      const badPw = pw.length < 6;
+      const badPw2 = pw2 !== pw || !pw2;
+      setErr('regNameRow', 'regNameErr', badName);
+      setErr('regEmailRow', 'regEmailErr', badEmail);
+      setErr('regPwRow', 'regPwErr', badPw);
+      setErr('regPw2Row', 'regPw2Err', badPw2);
+      if (badName || badEmail || badPw || badPw2) return;
+      showToast(`Đã tạo tài khoản ${name} · Cấp quyền Người xem (${pond})`);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openResetModal() {
+      const cur = document.getElementById('loginEmail')?.value || '';
+      document.getElementById('resetEmail').value = cur;
+      openModal('resetModal');
+    }
+    function submitReset() {
+      const em = (document.getElementById('resetEmail')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+        showToast('Vui lòng nhập địa chỉ email hợp lệ.', true);
+        return;
+      }
+      closeModal('resetModal');
+      showToast('Đã gửi liên kết đặt lại mật khẩu tới ' + em);
+    }
+    function finishGoogle(email, role) {
+      closeModal('googleModal');
+      showToast(`Đăng nhập Google thành công (${email} · ${role === 'owner' ? 'Chủ ao' : 'Người xem'})`);
+    }
+
+    let tmr = null;
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('err', isErr);
+      el.classList.add('show');
+      clearTimeout(tmr);
+      tmr = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    goStep(0);
+    buildGallery();
+  </script>
+</body>
+</html>

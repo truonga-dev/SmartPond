@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, RefreshControl, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, RefreshControl, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { auth } from './firebase';
 import { api, AuditLog, Entry, FeedingSchedule, Latest, Pond, PondMember, pondPath, PushTestResult, Thresholds } from './api';
 import { enableNotifications, removeNotificationRegistration, subscribeNotificationTap } from './notifications';
 import { AppTheme, DEFAULT_THRESHOLDS, evaluateMetricStatus, formatRelativeAge, getTheme, MetricKey, METRICS, TabId, ThemeMode } from './theme';
-import { FloatingDock, Pill, SmartPondLogo } from './components/UiKit';
+import { BrandSplashLoader, DashboardSkeleton, FadeSlideView, FloatingDock, Pill, SmartPondLogo } from './components/UiKit';
+import { OnboardingScreen } from './screens/OnboardingScreen';
 import { LoginScreen } from './screens/LoginScreen';
+import { RegisterScreen } from './screens/RegisterScreen';
 import { OverviewScreen } from './screens/OverviewScreen';
 import { HistoryRange, HistoryScreen } from './screens/HistoryScreen';
 import { CommandStatus, ControlScreen } from './screens/ControlScreen';
@@ -461,7 +463,7 @@ function Dashboard({
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={theme.accent} />}
       >
-        {loading ? <ActivityIndicator color={theme.accent} style={{ marginVertical: 20 }} /> : null}
+        {loading ? <DashboardSkeleton theme={theme} /> : null}
         {error && tab !== 'overview' ? (
           <View style={[styles.errBanner, { backgroundColor: theme.dangerBg, borderColor: theme.dangerBorder }]}>
             <Text style={[styles.errTxt, { color: theme.danger }]}>{error}</Text>
@@ -495,97 +497,101 @@ function Dashboard({
           </ScrollView>
         ) : null}
 
-        {pondId && tab === 'overview' ? (
-          <OverviewScreen
-            theme={theme}
-            pond={pond}
-            pondId={pondId}
-            latest={latest}
-            thresholds={thresholds}
-            recentHistory={recentHistory}
-            error={error}
-            onNavigate={setTab}
-            onSelectMetricHistory={m => {
-              setMetric(m);
-              setTab('history');
-            }}
-          />
-        ) : null}
+        {pondId ? (
+          <FadeSlideView key={tab} offsetY={8}>
+            {tab === 'overview' ? (
+              <OverviewScreen
+                theme={theme}
+                pond={pond}
+                pondId={pondId}
+                latest={latest}
+                thresholds={thresholds}
+                recentHistory={recentHistory}
+                error={error}
+                onNavigate={setTab}
+                onSelectMetricHistory={m => {
+                  setMetric(m);
+                  setTab('history');
+                }}
+              />
+            ) : null}
 
-        {pondId && tab === 'history' ? (
-          <HistoryScreen
-            theme={theme}
-            pondId={pondId}
-            metric={metric}
-            range={range}
-            entries={history}
-            loading={historyLoading}
-            error={message}
-            thresholds={thresholds}
-            onSelectMetric={setMetric}
-            onSelectRange={setRange}
-            onRefresh={() => void loadTabData()}
-          />
-        ) : null}
+            {tab === 'history' ? (
+              <HistoryScreen
+                theme={theme}
+                pondId={pondId}
+                metric={metric}
+                range={range}
+                entries={history}
+                loading={historyLoading}
+                error={message}
+                thresholds={thresholds}
+                onSelectMetric={setMetric}
+                onSelectRange={setRange}
+                onRefresh={() => void loadTabData()}
+              />
+            ) : null}
 
-        {pondId && tab === 'control' ? (
-          <ControlScreen
-            theme={theme}
-            owner={owner}
-            latest={latest}
-            thresholds={thresholds}
-            schedule={schedule}
-            auditLogs={auditLogs}
-            busy={busy}
-            stale={stale}
-            commandStatus={commandStatus}
-            onConfirmSend={confirmSend}
-          />
-        ) : null}
+            {tab === 'control' ? (
+              <ControlScreen
+                theme={theme}
+                owner={owner}
+                latest={latest}
+                thresholds={thresholds}
+                schedule={schedule}
+                auditLogs={auditLogs}
+                busy={busy}
+                stale={stale}
+                commandStatus={commandStatus}
+                onConfirmSend={confirmSend}
+              />
+            ) : null}
 
-        {pondId && tab === 'alerts' ? (
-          <AlertsScreen
-            theme={theme}
-            owner={owner}
-            latest={latest}
-            thresholds={thresholds}
-            alerts={alerts}
-            loading={alertsLoading}
-            busy={busy}
-            error={message}
-            onNavigate={setTab}
-            onRefresh={() => void loadTabData()}
-            onDeleteAlert={id => void handleDeleteAlert(id)}
-            onClearAllAlerts={() => void handleClearAllAlerts()}
-          />
-        ) : null}
+            {tab === 'alerts' ? (
+              <AlertsScreen
+                theme={theme}
+                owner={owner}
+                latest={latest}
+                thresholds={thresholds}
+                alerts={alerts}
+                loading={alertsLoading}
+                busy={busy}
+                error={message}
+                onNavigate={setTab}
+                onRefresh={() => void loadTabData()}
+                onDeleteAlert={id => void handleDeleteAlert(id)}
+                onClearAllAlerts={() => void handleClearAllAlerts()}
+              />
+            ) : null}
 
-        {pondId && tab === 'settings' ? (
-          <SettingsScreen
-            theme={theme}
-            themeMode={themeMode}
-            userEmail={user.email || 'Tài khoản'}
-            owner={owner}
-            pond={pond}
-            latest={latest}
-            lastRead={lastRead}
-            members={members}
-            schedule={schedule}
-            thresholds={thresholds}
-            edit={edit}
-            pushMessage={pushMessage}
-            pushBusy={pushBusy}
-            busy={busy}
-            message={message}
-            onToggleTheme={onToggleTheme}
-            onEnablePush={() => void handleEnablePush()}
-            onTestPush={() => void handleTestPush()}
-            onSaveSchedule={next => void handleSaveSchedule(next)}
-            onChangeEdit={(k, v) => setEdit(cur => ({ ...cur, [k]: v }))}
-            onResetDefaults={handleResetDefaults}
-            onSaveThresholds={() => void handleSaveThresholds()}
-            onLogout={() => void handleLogout()}
-          />
+            {tab === 'settings' ? (
+              <SettingsScreen
+                theme={theme}
+                themeMode={themeMode}
+                userEmail={user.email || 'Tài khoản'}
+                owner={owner}
+                pond={pond}
+                latest={latest}
+                lastRead={lastRead}
+                members={members}
+                schedule={schedule}
+                thresholds={thresholds}
+                edit={edit}
+                pushMessage={pushMessage}
+                pushBusy={pushBusy}
+                busy={busy}
+                message={message}
+                onToggleTheme={onToggleTheme}
+                onEnablePush={() => void handleEnablePush()}
+                onTestPush={() => void handleTestPush()}
+                onSaveSchedule={next => void handleSaveSchedule(next)}
+                onChangeEdit={(k, v) => setEdit(cur => ({ ...cur, [k]: v }))}
+                onResetDefaults={handleResetDefaults}
+                onSaveThresholds={() => void handleSaveThresholds()}
+                onLogout={() => void handleLogout()}
+              />
+            ) : null}
+          </FadeSlideView>
         ) : null}
       </ScrollView>
 
@@ -607,16 +613,26 @@ function Dashboard({
 
 export default function LiveApp() {
   const [user, setUser] = useState<User | null>(null);
-  const [ready, setReady] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [prefsReady, setPrefsReady] = useState(false);
+  const [onboarded, setOnboarded] = useState(false);
+  const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
   const [themeMode, setThemeMode] = useState<ThemeMode>('light');
 
   useEffect(() => {
     AsyncStorage.getItem(THEME_KEY)
-      .then(v => { if (v === 'dark' || v === 'light') setThemeMode(v); })
-      .catch(() => {});
+      .then(savedTheme => {
+        if (savedTheme === 'dark' || savedTheme === 'light') setThemeMode(savedTheme);
+      })
+      .catch(() => {})
+      .finally(() => setPrefsReady(true));
   }, []);
 
-  useEffect(() => onAuthStateChanged(auth, value => { setUser(value); setReady(true); }), []);
+  useEffect(() => onAuthStateChanged(auth, value => {
+    setUser(value);
+    if (!value) setOnboarded(false);
+    setAuthReady(true);
+  }), []);
 
   const toggleTheme = () => {
     setThemeMode(cur => {
@@ -626,18 +642,25 @@ export default function LiveApp() {
     });
   };
 
+  const finishOnboarding = (target: 'login' | 'register') => {
+    setOnboarded(true);
+    setAuthScreen(target);
+  };
+
   const theme = getTheme(themeMode);
-  if (!ready) {
-    return (
-      <View style={[styles.loader, { backgroundColor: theme.bg }]}>
-        <ActivityIndicator color={theme.accent} size="large" />
-      </View>
-    );
+  if (!authReady || !prefsReady) {
+    return <BrandSplashLoader theme={theme} label="Đang kết nối SmartPond..." />;
   }
-  return user ? (
-    <Dashboard user={user} theme={theme} themeMode={themeMode} onToggleTheme={toggleTheme} />
+  if (user) {
+    return <Dashboard user={user} theme={theme} themeMode={themeMode} onToggleTheme={toggleTheme} />;
+  }
+  if (!onboarded) {
+    return <OnboardingScreen theme={theme} onFinish={finishOnboarding} />;
+  }
+  return authScreen === 'register' ? (
+    <RegisterScreen theme={theme} onGoLogin={() => setAuthScreen('login')} />
   ) : (
-    <LoginScreen theme={theme} />
+    <LoginScreen theme={theme} onGoRegister={() => setAuthScreen('register')} />
   );
 }
 

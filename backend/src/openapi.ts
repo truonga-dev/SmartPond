@@ -20,6 +20,12 @@ export const openapi = {
   components: { securitySchemes: { firebaseIdToken: { type: 'http', scheme: 'bearer', bearerFormat: 'Firebase ID token' } } },
   paths: {
     '/health': { get: { summary: 'Process health', responses: response } },
+    '/api/v1/auth/bootstrap': {
+      post: operation('Assign viewer role to a newly registered account for a pond', [], {
+        type: 'object', additionalProperties: false,
+        properties: { pondId: { type: 'string', default: 'pond01' } },
+      }),
+    },
     '/api/v1/ponds': { get: operation('List accessible ponds') },
     '/api/v1/ponds/{pondId}/info': {
       get: operation('Pond information', [pondId]),
