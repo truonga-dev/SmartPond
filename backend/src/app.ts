@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { ZodError, z } from 'zod';
 import swaggerUi from 'swagger-ui-express';
 import { auth, database } from './firebase.js';
-import { auditLimitSchema, bootstrapPondSchema, controlSchema, keySchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from './validation.js';
+import { auditLimitSchema, bootstrapPondSchema, controlSchema, keySchema, memberRoleSchema, pondInfoPatchSchema, scheduleSchema, thresholdPatchSchema, thresholdsSchema, timeRangeSchema, tokenSchema } from './validation.js';
 import { openapi } from './openapi.js';
 import { registerPushToken } from './push-token.js';
 import { createGoogleOAuthRouter } from './google-oauth.js';
@@ -224,17 +224,52 @@ api.get('/ponds/:pondId/members', route(async (_req, res) => {
     const role: unknown = child.child('role').val();
     if (child.key && (role === 'owner' || role === 'viewer')) raw.push({ uid: child.key, role });
   });
-  const emailMap = new Map<string, string | null>();
+  const userMap = new Map<string, { email: string | null; displayName: string | null }>();
   if (raw.length) {
     try {
       const result = await auth.getUsers(raw.map(m => ({ uid: m.uid })));
-      for (const user of result.users) emailMap.set(user.uid, user.email || null);
-    } catch { /* fallback to null emails if auth lookup is unavailable */ }
+      for (const user of result.users) {
+        userMap.set(user.uid, { email: user.email || null, displayName: user.displayName || null });
+      }
+    } catch { /* fallback to null metadata if auth lookup is unavailable */ }
   }
   const members = raw
-    .map(m => ({ uid: m.uid, email: emailMap.get(m.uid) ?? null, role: m.role }))
+    .map(m => ({
+      uid: m.uid,
+      email: userMap.get(m.uid)?.email ?? null,
+      displayName: userMap.get(m.uid)?.displayName ?? null,
+      role: m.role,
+    }))
     .sort((a, b) => (a.role === b.role ? a.uid.localeCompare(b.uid) : a.role === 'owner' ? -1 : 1));
   res.json({ members });
+}));
+
+api.patch('/ponds/:pondId/members/:memberUid', route(async (req, res) => {
+  requireOwner(res);
+  const memberUid = keySchema.parse(req.params.memberUid);
+  if (memberUid === res.locals.uid) {
+    throw new HttpError(400, 'Không thể tự thay đổi quyền của chính mình');
+  }
+  const { role } = memberRoleSchema.parse(req.body);
+  const ref = database.ref('pondMembers').child(res.locals.pondId).child(memberUid);
+  if (!(await ref.get()).exists()) {
+    throw new HttpError(404, 'Không tìm thấy thành viên này trong ao');
+  }
+  await ref.update({ role, updatedAt: Date.now() });
+  await appendAuditLog(res, 'members', `Đổi quyền thành viên thành ${role === 'owner' ? 'Chủ ao' : 'Người xem'}`);
+  res.json({ uid: memberUid, role });
+}));
+
+api.delete('/ponds/:pondId/members/:memberUid', route(async (req, res) => {
+  requireOwner(res);
+  const memberUid = keySchema.parse(req.params.memberUid);
+  if (memberUid === res.locals.uid) {
+    throw new HttpError(400, 'Không thể tự gỡ tài khoản của chính mình khỏi ao');
+  }
+  const ref = database.ref('pondMembers').child(res.locals.pondId).child(memberUid);
+  await ref.remove();
+  await appendAuditLog(res, 'members', 'Gỡ một thành viên khỏi ao nuôi');
+  res.status(204).end();
 }));
 
 api.post('/ponds/:pondId/push-test', route(async (_req, res) => {

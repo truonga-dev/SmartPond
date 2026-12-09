@@ -79,3 +79,7 @@ export const auditLimitSchema = z.union([
 export const bootstrapPondSchema = z.object({
   pondId: keySchema.default('pond01'),
 }).strict();
+
+export const memberRoleSchema = z.object({
+  role: z.enum(['owner', 'viewer']),
+}).strict();

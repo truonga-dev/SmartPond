@@ -45,6 +45,13 @@ export const openapi = {
     },
     '/api/v1/ponds/{pondId}/audit-logs': { get: operation('Recent operator audit logs', [pondId, { in: 'query', name: 'limit', schema: { type: 'integer', default: 30 } }]) },
     '/api/v1/ponds/{pondId}/members': { get: operation('List pond members and roles', [pondId]) },
+    '/api/v1/ponds/{pondId}/members/{memberUid}': {
+      patch: operation('Update member role (owner)', [pondId, { in: 'path', name: 'memberUid', required: true, schema: { type: 'string' } }], {
+        type: 'object', additionalProperties: false, required: ['role'],
+        properties: { role: { type: 'string', enum: ['owner', 'viewer'] } },
+      }),
+      delete: operation('Remove a member from pond (owner)', [pondId, { in: 'path', name: 'memberUid', required: true, schema: { type: 'string' } }]),
+    },
     '/api/v1/ponds/{pondId}/schedule': {
       get: operation('Read feeding schedule', [pondId]),
       patch: operation('Update feeding schedule (owner)', [pondId], {

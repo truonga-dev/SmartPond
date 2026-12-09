@@ -6,7 +6,7 @@ export type Entry = { id?: string; ts: number; message?: string; types?: string[
 export type Thresholds = { tempMin: number; tempMax: number; phMin: number; phMax: number; doOn: number; doOff: number; turbMax: number; levelLow: number; levelHigh: number };
 export type AuditLog = { id: string; ts: number; uid?: string; email?: string | null; role?: string; action?: string; detail?: string };
 export type FeedingSchedule = { enabled: boolean; times: string[]; updatedAt?: number };
-export type PondMember = { uid: string; email: string | null; role: 'owner' | 'viewer' };
+export type PondMember = { uid: string; email: string | null; displayName?: string | null; role: 'owner' | 'viewer' };
 export type PushTestResult = { sent: number; accepted: number; errors: string[] };
 
 const baseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL || '').replace(/\/$/, '');

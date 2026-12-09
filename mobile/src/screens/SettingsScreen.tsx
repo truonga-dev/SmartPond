@@ -34,6 +34,8 @@ function validateEdit(edit: Record<string, string>): string | null {
 export function SettingsScreen({
   theme,
   themeMode,
+  currentUid,
+  userDisplayName,
   userEmail,
   owner,
   pond,
@@ -48,6 +50,10 @@ export function SettingsScreen({
   busy,
   message,
   onToggleTheme,
+  onUpdateDisplayName,
+  onSendPasswordReset,
+  onChangeMemberRole,
+  onRemoveMember,
   onEnablePush,
   onTestPush,
   onSaveSchedule,
@@ -58,6 +64,8 @@ export function SettingsScreen({
 }: {
   theme: AppTheme;
   themeMode: ThemeMode;
+  currentUid: string;
+  userDisplayName: string;
   userEmail: string;
   owner: boolean;
   pond: Pond | undefined;
@@ -72,6 +80,10 @@ export function SettingsScreen({
   busy: boolean;
   message: string;
   onToggleTheme: () => void;
+  onUpdateDisplayName: (nextName: string) => void;
+  onSendPasswordReset: () => void;
+  onChangeMemberRole: (memberUid: string, nextRole: 'owner' | 'viewer') => void;
+  onRemoveMember: (memberUid: string) => void;
   onEnablePush: () => void;
   onTestPush: () => void;
   onSaveSchedule: (next: { enabled: boolean; times: string[] }) => void;
@@ -80,11 +92,56 @@ export function SettingsScreen({
   onSaveThresholds: () => void;
   onLogout: () => void;
 }) {
-  const [showMembers, setShowMembers] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(userDisplayName);
+  const [showMembers, setShowMembers] = useState(true);
   const [thExpanded, setThExpanded] = useState(true);
   const [newTime, setNewTime] = useState('');
 
   const validationError = thresholds ? validateEdit(edit) : null;
+  const initials = (userDisplayName || userEmail || 'SP')
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() || '')
+    .join('') || 'SP';
+
+  const saveProfileName = () => {
+    const cleaned = nameDraft.trim();
+    if (cleaned.length < 2) {
+      Alert.alert('Tên chưa hợp lệ', 'Vui lòng nhập họ và tên tối thiểu 2 ký tự.');
+      return;
+    }
+    onUpdateDisplayName(cleaned);
+    setEditingName(false);
+  };
+
+  const confirmRoleChange = (m: PondMember) => {
+    const nextRole: 'owner' | 'viewer' = m.role === 'owner' ? 'viewer' : 'owner';
+    const targetName = m.displayName || m.email || m.uid;
+    const msg = `Chuyển quyền của ${targetName} thành ${nextRole === 'owner' ? 'Chủ ao' : 'Người xem'}?`;
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm(msg)) onChangeMemberRole(m.uid, nextRole);
+      return;
+    }
+    Alert.alert('Phân quyền thành viên', msg, [
+      { text: 'Hủy', style: 'cancel' },
+      { text: 'Xác nhận', onPress: () => onChangeMemberRole(m.uid, nextRole) },
+    ]);
+  };
+
+  const confirmRemoveMember = (m: PondMember) => {
+    const targetName = m.displayName || m.email || m.uid;
+    const msg = `Gỡ ${targetName} khỏi danh sách truy cập ao này?`;
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm(msg)) onRemoveMember(m.uid);
+      return;
+    }
+    Alert.alert('Gỡ thành viên', msg, [
+      { text: 'Hủy', style: 'cancel' },
+      { text: 'Gỡ bỏ', style: 'destructive', onPress: () => onRemoveMember(m.uid) },
+    ]);
+  };
 
   const addScheduleTime = () => {
     const clean = newTime.trim();
@@ -120,6 +177,67 @@ export function SettingsScreen({
           <Text style={[styles.msgTxt, { color: theme.accent }]}>{message}</Text>
         </View>
       ) : null}
+
+      {/* SECTION 0: PROFILE */}
+      <Text style={[styles.groupLabel, { color: theme.muted }]}>HỒ SƠ CÁ NHÂN</Text>
+      <Card theme={theme} style={{ gap: 12 }}>
+        <View style={styles.profileHead}>
+          <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
+            <Text style={styles.avatarTxt}>{initials}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.profileName, { color: theme.ink }]} numberOfLines={1}>
+              {userDisplayName || 'Người dùng SmartPond'}
+            </Text>
+            <Text style={[styles.sub, { color: theme.muted }]} numberOfLines={1}>
+              {userEmail}
+            </Text>
+          </View>
+          <Pill label={owner ? 'Chủ ao' : 'Người xem'} bg={owner ? theme.accentSoft : theme.warnBg} fg={owner ? theme.accent : theme.warn} />
+        </View>
+
+        {editingName ? (
+          <View style={styles.addTimeRow}>
+            <TextInput
+              style={[styles.timeInput, { backgroundColor: theme.input, borderColor: theme.border, color: theme.ink }]}
+              placeholder="Nhập họ và tên"
+              placeholderTextColor={theme.muted}
+              value={nameDraft}
+              onChangeText={setNameDraft}
+            />
+            <ActionButton theme={theme} title="Lưu" compact disabled={busy} onPress={saveProfileName} />
+            <ActionButton theme={theme} title="Hủy" variant="outline" compact onPress={() => setEditingName(false)} />
+          </View>
+        ) : (
+          <View style={styles.pushBtnRow}>
+            <View style={{ flex: 1 }}>
+              <ActionButton
+                theme={theme}
+                title="Đổi tên hiển thị"
+                icon="create-outline"
+                variant="outline"
+                compact
+                disabled={busy}
+                onPress={() => {
+                  setNameDraft(userDisplayName);
+                  setEditingName(true);
+                }}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <ActionButton
+                theme={theme}
+                title="Đổi mật khẩu"
+                icon="key-outline"
+                variant="outline"
+                compact
+                disabled={busy}
+                onPress={onSendPasswordReset}
+              />
+            </View>
+          </View>
+        )}
+      </Card>
 
       {/* SECTION 1: PUSH NOTIFICATIONS (PROMINENT) */}
       <Text style={[styles.groupLabel, { color: theme.muted }]}>THÔNG BÁO &amp; KẾT NỐI</Text>
@@ -178,16 +296,53 @@ export function SettingsScreen({
         {showMembers ? (
           <View style={[styles.membersBox, { backgroundColor: theme.input, borderColor: theme.border }]}>
             {members.length ? (
-              members.map(m => (
-                <View key={m.uid} style={styles.rowBetween}>
-                  <Text style={[styles.sub, { color: theme.ink, fontWeight: '600' }]}>{m.email || m.uid}</Text>
-                  <Pill
-                    label={m.role === 'owner' ? 'Chủ ao' : 'Người xem'}
-                    bg={m.role === 'owner' ? theme.accentSoft : theme.warnBg}
-                    fg={m.role === 'owner' ? theme.accent : theme.warn}
-                  />
-                </View>
-              ))
+              members.map(m => {
+                const isSelf = m.uid === currentUid;
+                const isOwnerRole = m.role === 'owner';
+                return (
+                  <View key={m.uid} style={[styles.memberRow, { borderBottomColor: theme.border }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.memberName, { color: theme.ink }]} numberOfLines={1}>
+                        {m.displayName || m.email || m.uid}
+                        {isSelf ? ' (Bạn)' : ''}
+                      </Text>
+                      {m.displayName && m.email ? (
+                        <Text style={[styles.memberEmail, { color: theme.muted }]} numberOfLines={1}>
+                          {m.email}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <View style={styles.memberActions}>
+                      <Pill
+                        label={isOwnerRole ? 'Chủ ao' : 'Người xem'}
+                        bg={isOwnerRole ? theme.accentSoft : theme.warnBg}
+                        fg={isOwnerRole ? theme.accent : theme.warn}
+                      />
+                      {owner && !isSelf ? (
+                        <>
+                          <TouchableOpacity
+                            disabled={busy}
+                            onPress={() => confirmRoleChange(m)}
+                            style={[styles.roleToggleBtn, { borderColor: theme.accentBorder, backgroundColor: theme.surface }]}
+                            hitSlop={6}
+                          >
+                            <Ionicons name="swap-horizontal-outline" size={14} color={theme.accent} />
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            disabled={busy}
+                            onPress={() => confirmRemoveMember(m)}
+                            style={[styles.roleToggleBtn, { borderColor: theme.dangerBorder, backgroundColor: theme.dangerBg }]}
+                            hitSlop={6}
+                          >
+                            <Ionicons name="trash-outline" size={14} color={theme.danger} />
+                          </TouchableOpacity>
+                        </>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })
             ) : (
               <Text style={[styles.sub, { color: theme.muted }]}>Chưa tải được danh sách thành viên.</Text>
             )}
@@ -367,8 +522,17 @@ const styles = StyleSheet.create({
   pushIco: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   pushBtnRow: { flexDirection: 'row', gap: 8 },
   cardTitle: { fontSize: 14, fontWeight: '800' },
+  profileHead: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  avatar: { width: 44, height: 44, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+  avatarTxt: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  profileName: { fontSize: 15, fontWeight: '800' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   membersBox: { borderRadius: 12, borderWidth: 1, padding: 10, gap: 8 },
+  memberRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 4 },
+  memberName: { fontSize: 12.5, fontWeight: '700' },
+  memberEmail: { fontSize: 10.5, marginTop: 1 },
+  memberActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  roleToggleBtn: { width: 30, height: 30, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   infoBar: { flexDirection: 'row', justifyContent: 'space-between', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
   infoBarTxt: { fontSize: 10.5, fontWeight: '600' },
   switchLabel: { fontSize: 12.5, fontWeight: '700' },

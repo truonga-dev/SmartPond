@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, RefreshControl, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { onAuthStateChanged, sendPasswordResetEmail, signOut, updateProfile, User } from 'firebase/auth';
 import { auth } from './firebase';
 import { api, AuditLog, Entry, FeedingSchedule, Latest, Pond, PondMember, pondPath, PushTestResult, Thresholds } from './api';
 import { enableNotifications, removeNotificationRegistration, subscribeNotificationTap } from './notifications';
@@ -63,6 +63,7 @@ function Dashboard({
   const [pushBusy, setPushBusy] = useState(false);
   const [commandStatus, setCommandStatus] = useState<CommandStatus>({ state: 'idle', text: '' });
   const [liveAlertBanner, setLiveAlertBanner] = useState<string>('');
+  const [displayName, setDisplayName] = useState(user.displayName || '');
   const pendingExpectRef = useRef<{ expect: Partial<Latest>; sentAt: number } | null>(null);
   const seenAlertIdsRef = useRef<Set<string> | null>(null);
 
@@ -400,6 +401,72 @@ function Dashboard({
     }
   };
 
+  const handleUpdateDisplayName = async (nextName: string) => {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await updateProfile(user, { displayName: nextName });
+      setDisplayName(nextName);
+      setMessage('Đã cập nhật tên hiển thị.');
+      if (pondId) {
+        api<{ members: PondMember[] }>(user, `${pondPath(pondId)}/members`).then(r => setMembers(r.members)).catch(() => {});
+      }
+    } catch (e) {
+      setMessage(`Không cập nhật được tên: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendPasswordReset = async () => {
+    if (!user.email || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await sendPasswordResetEmail(auth, user.email);
+      setMessage(`Đã gửi liên kết đổi mật khẩu tới ${user.email}.`);
+    } catch (e) {
+      setMessage(`Không gửi được email đổi mật khẩu: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChangeMemberRole = async (memberUid: string, nextRole: 'owner' | 'viewer') => {
+    if (!pondId || !owner || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await api(user, `${pondPath(pondId)}/members/${encodeURIComponent(memberUid)}`, {
+        method: 'PATCH',
+        body: { role: nextRole },
+      });
+      const res = await api<{ members: PondMember[] }>(user, `${pondPath(pondId)}/members`);
+      setMembers(res.members);
+      setMessage(`Đã chuyển quyền thành viên thành ${nextRole === 'owner' ? 'Chủ ao' : 'Người xem'}.`);
+    } catch (e) {
+      setMessage(`Không đổi được quyền: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveMember = async (memberUid: string) => {
+    if (!pondId || !owner || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await api(user, `${pondPath(pondId)}/members/${encodeURIComponent(memberUid)}`, { method: 'DELETE' });
+      setMembers(cur => cur.filter(m => m.uid !== memberUid));
+      setMessage('Đã gỡ thành viên khỏi ao nuôi.');
+    } catch (e) {
+      setMessage(`Không gỡ được thành viên: ${errorText(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleLogout = async () => {
     setPushBusy(true);
     try {
@@ -568,6 +635,8 @@ function Dashboard({
               <SettingsScreen
                 theme={theme}
                 themeMode={themeMode}
+                currentUid={user.uid}
+                userDisplayName={displayName}
                 userEmail={user.email || 'Tài khoản'}
                 owner={owner}
                 pond={pond}
@@ -582,6 +651,10 @@ function Dashboard({
                 busy={busy}
                 message={message}
                 onToggleTheme={onToggleTheme}
+                onUpdateDisplayName={next => void handleUpdateDisplayName(next)}
+                onSendPasswordReset={() => void handleSendPasswordReset()}
+                onChangeMemberRole={(uid, role) => void handleChangeMemberRole(uid, role)}
+                onRemoveMember={uid => void handleRemoveMember(uid)}
                 onEnablePush={() => void handleEnablePush()}
                 onTestPush={() => void handleTestPush()}
                 onSaveSchedule={next => void handleSaveSchedule(next)}
