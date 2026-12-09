@@ -464,7 +464,7 @@ function Dashboard({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={theme.accent} />}
       >
         {loading ? <DashboardSkeleton theme={theme} /> : null}
-        {error && tab !== 'overview' ? (
+        {error && (!pondId || tab !== 'overview') ? (
           <View style={[styles.errBanner, { backgroundColor: theme.dangerBg, borderColor: theme.dangerBorder }]}>
             <Text style={[styles.errTxt, { color: theme.danger }]}>{error}</Text>
           </View>
